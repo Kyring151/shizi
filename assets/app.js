@@ -21,7 +21,8 @@ const THEMES = {
 
 const ART_BASE = 'assets/art/';
 const TOTAL = CHARS.length;              // 总字数，进度分母
-const DAILY_MIN = 2, DAILY_MAX = 10;
+// 上限只是防手滑，不做事先限制。一天想学几个由家长定，长按 −/＋ 可以快速调到任意数
+const DAILY_MIN = 1, DAILY_MAX = 99;
 
 /* ---------- 存档 ---------- */
 const SAVE_KEY = 'hanzi.save.v2';
@@ -244,22 +245,6 @@ function renderHome() {
   state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily));
   today = pickToday(state.daily);
 
-  const box = document.getElementById('heroChars');
-  box.innerHTML = '';
-  const n = today.length;
-  // 字数越多字块越小，最多 10 个也要塞得进主卡
-  const size = n <= 4 ? ['clamp(74px,12vh,112px)', 'clamp(38px,6.6vh,60px)']
-             : n <= 6 ? ['clamp(60px,9.4vh,90px)',  'clamp(32px,5.2vh,48px)']
-             :          ['clamp(48px,7.4vh,72px)',  'clamp(26px,4.2vh,38px)'];
-  today.forEach(c => {
-    const d = document.createElement('div');
-    d.className = 'hero-char';
-    d.textContent = c.ch;
-    d.style.width = d.style.height = size[0];
-    d.style.fontSize = size[1];
-    box.appendChild(d);
-  });
-
   document.getElementById('heroLabel').textContent =
     today.length ? `今天有 ${today.length} 个新朋友` : '全都学完啦';
   document.getElementById('dailyNum').textContent = state.daily;
@@ -299,10 +284,40 @@ function renderHome() {
                     `<div style="position:relative">${b.name}</div>`;
       d.onclick = () => openBook(b);
     } else {
-      d.textContent = '🔒';
-      d.title = `再学 ${b.need - state.learned.length} 个字解锁`;
+      // 锁住的卡片要说清楚"差多少"，否则孩子只知道打不开，不知道怎么办。
+      // 她还不识字，所以点一下会有语音告诉她。
+      const left = b.need - state.learned.length;
+      d.innerHTML = `<div class="lock-icon">🔒</div><div class="lock-need">还差 ${left}</div>`;
+      d.onclick = () => {
+        d.classList.add('shake');
+        setTimeout(() => d.classList.remove('shake'), 420);
+        sayUI('book_09', d);
+      };
     }
     row.appendChild(d);
+  });
+}
+
+/** 点一下 ±1，按住不动就连续加减。
+ *  家长想从 3 调到 30，点 27 次会烦，按住两秒就到位了。 */
+function bindStepper() {
+  const step = d => {
+    const v = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily + d));
+    if (v === state.daily) return;
+    state.daily = v; save(); renderHome();
+  };
+  let delay = null, repeat = null;
+  const stop = () => { clearTimeout(delay); clearInterval(repeat); delay = repeat = null; };
+  [['dailyMinus', -1], ['dailyPlus', 1]].forEach(([id, d]) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      step(d);
+      delay = setTimeout(() => { repeat = setInterval(() => step(d), 80); }, 480);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+      el.addEventListener(ev, stop));
   });
 }
 
@@ -683,7 +698,9 @@ const BOOKS = {
 let bookPage = 0, curBook = BOOKS[1];
 
 function openBook(b) {
-  curBook = BOOKS[b.n] || BOOKS[1];
+  // 只有真写了内容的书才打开；没有的不拿第 1 本顶替，会让孩子读到不相干的东西
+  if (!BOOKS[b.n]) { sayUI('book_10', null); return; }
+  curBook = BOOKS[b.n];
   bookPage = 0;
   document.getElementById('bookName').textContent = curBook.name;
   go('s-book');
@@ -884,6 +901,7 @@ function bind() {
 
   // 字库
   bindLibGrid();
+  bindStepper();
   $('btnLib').onclick = () => { go('s-lib'); renderLib(); };
   $('libBack').onclick = () => { libMarkMode = false; $('libMark').classList.remove('on'); go('s-home'); renderHome(); };
   $('libMark').onclick = () => {
