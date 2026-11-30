@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="识字">
+<meta name="theme-color" content="#FF9B3D">
+<meta name="format-detection" content="telephone=no">
+<title>识字</title>
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="app">
+
+  <!-- ============ 首页 ============ -->
+  <section class="screen on" id="s-home">
+    <div class="topbar">
+      <div class="avatar" id="avatar">🐰</div>
+      <div class="prog-wrap">
+        <div class="prog"><div class="prog-fill" id="homeProg"></div></div>
+        <div class="prog-num"><b id="homePct">0%</b><span id="homeCnt">0 / 100</span></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="btnLib" aria-label="字库">📚</button>
+      <button class="icon-btn" id="btnTheme" aria-label="主题">🎨</button>
+      <button class="icon-btn" id="btnSound" aria-label="声音">🔊</button>
+    </div>
+
+    <div class="home-main">
+      <div class="hero" id="hero">
+        <div class="hero-label" id="heroLabel">今天有 3 个新朋友</div>
+        <div class="hero-chars" id="heroChars"></div>
+        <div class="hero-act">
+          <div class="daily" id="dailyCtl">
+            <button class="daily-btn" id="dailyMinus">−</button>
+            <span class="daily-num" id="dailyNum">3</span>
+            <button class="daily-btn" id="dailyPlus">＋</button>
+          </div>
+          <button class="btn-main" id="btnStart"><span>▶</span><span>开始</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shelf">
+      <div class="shelf-head">
+        <div class="shelf-title">我的小书架</div>
+        <div class="shelf-sub" id="shelfSub">学满 10 个字，解锁一本</div>
+      </div>
+      <div class="shelf-row" id="shelfRow"></div>
+    </div>
+  </section>
+
+  <!-- ============ 第 1 步 · 听 ============ -->
+  <section class="screen" id="s-teach">
+    <div class="flow-top">
+      <button class="icon-btn" id="teachBack">←</button>
+      <div class="progress"><div class="progress-fill" id="p1"></div></div>
+      <div class="step-dots" id="dots1"></div>
+      <div class="guide" id="guide1"></div>
+    </div>
+    <div class="flow-body">
+      <div class="teach-wrap">
+        <div class="char-stage">
+          <div class="step-tag">第 1 步 · 听</div>
+          <div class="big-char" id="bigChar">山</div>
+          <div class="big-pinyin" id="bigPinyin">shān</div>
+          <div class="big-word" id="bigWord">大山</div>
+        </div>
+        <div class="etym" id="etymCard">
+          <div class="etym-tag">这个字怎么来的</div>
+          <div class="etym-pic" id="etymPic">⛰️</div>
+          <div class="etym-text" id="etymText">三个山头，中间最高</div>
+        </div>
+      </div>
+    </div>
+    <div class="flow-foot">
+      <button class="speaker" id="teachSpeak">🔊</button>
+      <button class="btn-main" id="teachNext"><span>听清了</span><span>→</span></button>
+    </div>
+  </section>
+
+  <!-- ============ 第 2 步 · 读 ============ -->
+  <section class="screen" id="s-speak">
+    <div class="flow-top">
+      <button class="icon-btn" id="speakBack">←</button>
+      <div class="progress"><div class="progress-fill" id="p2"></div></div>
+      <div class="step-dots" id="dots2"></div>
+      <div class="guide" id="guide2"></div>
+    </div>
+    <div class="flow-body">
+      <div class="speak-wrap">
+        <div class="step-tag">第 2 步 · 读</div>
+        <div class="speak-char" id="speakChar">山</div>
+        <div class="speak-py" id="speakPy">shān</div>
+        <button class="mic" id="micBtn"><span id="micIco">🎤</span></button>
+        <div class="mic-hint" id="micHint">点一下话筒，念给我听</div>
+      </div>
+    </div>
+    <div class="flow-foot">
+      <button class="speaker" id="speakReplay">🔊</button>
+      <button class="btn-ghost" id="micAgain">再读一次</button>
+      <button class="btn-main" id="speakNext"><span>读好了</span><span>→</span></button>
+    </div>
+  </section>
+
+  <!-- ============ 第 3 步 · 写 ============ -->
+  <section class="screen" id="s-write">
+    <div class="flow-top">
+      <button class="icon-btn" id="writeBack">←</button>
+      <div class="progress"><div class="progress-fill" id="p3"></div></div>
+      <div class="step-dots" id="dots3"></div>
+      <div class="guide" id="guide3"></div>
+    </div>
+    <div class="flow-body">
+      <div class="write-wrap">
+        <div class="write-col">
+          <div class="step-tag">第 3 步 · 写</div>
+          <div class="grid-box">
+            <div class="grid-char" id="gridChar">山</div>
+            <canvas id="writeCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="flow-foot">
+      <button class="speaker" id="writeSpeak">🔊</button>
+      <button class="btn-ghost" id="writeClear">重来</button>
+      <button class="btn-main" id="writeNext"><span>写好了</span><span>→</span></button>
+    </div>
+  </section>
+
+  <!-- ============ 第 4 步 · 选 ============ -->
+  <section class="screen" id="s-quiz">
+    <div class="flow-top">
+      <button class="icon-btn" id="quizBack">←</button>
+      <div class="progress"><div class="progress-fill" id="p4"></div></div>
+      <div class="step-dots" id="dots4"></div>
+      <div class="guide" id="guide4"></div>
+    </div>
+    <div class="flow-body">
+      <div class="quiz-wrap">
+        <div class="step-tag">第 4 步 · 选</div>
+        <div class="quiz-ask">
+          <button class="speaker" id="quizSpeak">🔊</button>
+          <span id="quizText"></span>
+        </div>
+        <div class="options" id="options"></div>
+      </div>
+    </div>
+    <div class="flow-foot"></div>
+  </section>
+
+  <!-- ============ 完成 ============ -->
+  <section class="screen" id="s-done">
+    <div class="flow-body">
+      <div class="done-wrap" id="doneWrap">
+        <div class="done-stars" id="doneStars">
+          <div class="done-star">⭐</div>
+          <div class="done-star">⭐</div>
+          <div class="done-star">⭐</div>
+        </div>
+        <div class="done-title" id="doneTitle">今天学完了</div>
+        <div class="done-sub" id="doneSub">你学会了 3 个字</div>
+        <div class="done-prog" id="doneProg"></div>
+        <div style="display:flex;gap:16px;margin-top:8px">
+          <button class="btn-ghost" id="doneHome">回首页</button>
+          <button class="btn-main" id="doneBook"><span>看小书</span><span>→</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 小书 ============ -->
+  <section class="screen" id="s-book">
+    <div class="flow-top">
+      <button class="icon-btn" id="bookBack">←</button>
+      <div class="progress"><div class="progress-fill" id="p5"></div></div>
+      <div class="spacer"></div>
+      <div class="stars"><span class="ico">📖</span><span id="bookName">小山</span></div>
+    </div>
+    <div class="book-wrap">
+      <div class="book-page" id="bookPage">
+        <div class="page-illus" id="pageIllus">⛰️</div>
+        <div class="page-text" id="pageText">山上有一棵树。</div>
+      </div>
+      <div class="page-dots" id="pageDots"></div>
+    </div>
+    <div class="flow-foot">
+      <button class="speaker" id="pageSpeak">🔊</button>
+      <button class="btn-main" id="pageNext"><span>下一页</span><span>→</span></button>
+    </div>
+  </section>
+
+  <!-- ============ 字库（家长用） ============ -->
+  <section class="screen" id="s-lib">
+    <div class="flow-top">
+      <button class="icon-btn" id="libBack">←</button>
+      <div class="lib-head">
+        <b id="libStat">已学 0 / 100</b>
+        <span id="libSub">点字听音</span>
+      </div>
+      <div class="lib-tabs" id="libTabs">
+        <button class="lib-tab on" data-f="all">全部</button>
+        <button class="lib-tab" data-f="learned">已学</button>
+        <button class="lib-tab" data-f="todo">未学</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="libMark">标记已会</button>
+    </div>
+    <div class="lib-body">
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+  </section>
+
+</div>
+
+<div id="confetti"></div>
+
+<!-- 主题选择 -->
+<div class="sheet" id="themeSheet">
+  <div class="sheet-panel">
+    <div class="sheet-title">主题皮肤</div>
+    <div class="sheet-sub">按她最近迷的动画换一套。配色取自对应作品，不画角色。</div>
+    <div class="theme-grid" id="themeGrid"></div>
+    <button class="btn-main sheet-close" id="themeClose"><span>好了</span></button>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/art-data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+// 离线与主屏图标靠 Service Worker。注册失败不影响使用，只是没缓存。
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
