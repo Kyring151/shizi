@@ -363,8 +363,8 @@ body {
   padding: 0 .18em;
 }
 
-.options { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px,2vw,26px);
-  width: 100%; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px,2vw,26px); width: 100%; }
 .opt {
   aspect-ratio: 1.52/1; border: none; cursor: pointer; font-family: inherit;
   background: var(--card); color: var(--ink);
@@ -861,4 +861,91 @@ body {
   font-size: clamp(12px, 1.8vh, 15px);
   line-height: 1.3;
   text-shadow: 0 1px 3px rgba(0,0,0,.18);
+}
+
+/* ==========================================================================
+   手机适配（2026-12-01）
+   起因：iPhone 上顶栏放不下 —— avatar + 进度条 + 三个圆钮，
+   光最小宽度就要 470px，而竖屏只有 346px 可用，🎨 和 🔊 被挤出屏幕，
+   点不到就以为是"换皮肤坏了"。同时描红方块比可视区还宽，右侧被切掉。
+   ========================================================================== */
+
+/* 100dvh 在旧版 Safari 不认，先给 vh 兜底 */
+#app { height: 100vh; height: 100dvh; }
+
+.topbar { gap: clamp(6px, 1.2vw, 14px); }
+
+/* 进度条是唯一可以让位的东西，让它先缩 */
+.prog-wrap { flex: 1 1 auto; min-width: 0; }
+.prog { width: auto; flex: 1 1 40px; min-width: 32px; max-width: 260px; }
+.prog-num { flex: 0 0 auto; }
+
+/* 描红方块不能超出可视区：手机上 46vh 比可用宽度还大，右侧会被切掉 */
+/* 用 vw 而不用 100%：.write-col 是 shrink-to-fit 的 flex 项，
+   width:100% 会形成循环依赖，方块直接塌成 step-tag 的宽度（实测 119px） */
+.grid-box { width: min(46vh, 88vw, 400px); }
+.write-col { max-width: 100%; min-width: 0; align-items: center; }
+
+/* 画布：禁掉长按选中、放大镜、系统手势，否则手指一按就弹菜单 */
+#writeCanvas {
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 小屏（竖屏手机）再压一轮 */
+@media (max-width: 560px) {
+  .topbar { gap: 8px; }
+  .prog-num span { display: none; }        /* "0 / 1000" 藏掉，只留百分比 */
+  .icon-btn { width: 44px; height: 44px; font-size: 20px; }
+  .avatar { width: 40px; height: 40px; font-size: 19px; }
+  .screen { padding: 14px 14px; }
+  .hero { min-height: auto; }
+  .hero-act { flex-wrap: wrap; justify-content: center; }
+}
+
+/* 主题面板在横屏手机上会顶出屏幕，让它自己滚 */
+.sheet-panel { max-height: 88dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.theme-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+
+
+/* ==========================================================================
+   窄屏（竖屏手机）专属
+   实测 390px 下三处会撑出屏幕：
+     认字页 .teach-wrap 是横排（300 大字 + 220 字源卡 = 544 > 350）
+     选择题 .options 两列被字形撑开（每列 212，两列 435 > 350）
+     字源卡角贴 right:-16 直接顶到屏幕外
+   ========================================================================== */
+@media (max-width: 560px) {
+  /* 认字页竖排：大字在上，字源卡在下，一眼能看到全部 */
+  .teach-wrap {
+    flex-direction: column;
+    gap: clamp(12px, 2.2vh, 20px);
+    width: 100%;
+    max-width: 100%;
+  }
+  .big-char { font-size: min(26vh, 46vw); }
+  .char-stage { gap: 4px; }
+
+  .etym {
+    max-width: 100%;
+    width: 100%;
+    flex-direction: row;          /* 横着摆：图示在左、口诀在右，省一半高度 */
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .etym-tag { display: none; }    /* 手机上省一行字 */
+  .etym-pic { width: 56px; flex: 0 0 56px; font-size: 28px; aspect-ratio: 1; }
+  .etym-text { font-size: 12.5px; line-height: 1.5; }
+
+  /* 角贴往里收，别再顶出屏幕 */
+  .sticker-corner { right: 2px; top: -8px; width: 48px; }
+  .sticker-hero-l { width: 84px; left: -8px; bottom: -10px; }
+  .sticker-hero-r { width: 64px; right: -6px; top: -14px; }
+  .sticker-done { width: 110px; top: -34px; right: -6px; }
+
+  /* 选项：小一点，一屏放得下 */
+  .opt { font-size: min(11vh, 84px); border-radius: 20px; }
+  .quiz-ask { font-size: 13px; }
 }

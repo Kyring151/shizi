@@ -10,6 +10,18 @@
      2. 首页主视觉 —— 左右两个大角色
      3. 完成页庆祝 + 书脊 + 字源卡角贴
 */
+/* 错误收集：手机上不方便开控制台，出问题至少能从 window.__errors 看到原因。
+   注意：DOMContentLoaded 之前的脚本错误抓不到，但足以定位初始化阶段的问题。 */
+window.__errors = [];
+window.addEventListener('error', e => {
+  window.__errors.push((e.message || 'error') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0));
+});
+
+/* 全局取元素。必须放在最外层：
+   bindStepper() 这类独立函数也在用它，之前 $ 只是 bind() 里的局部 const，
+   导致 bindStepper 抛 ReferenceError，把 bind() 后半段（主题按钮、描红画布）全废掉。 */
+const $ = id => document.getElementById(id);
+
 const THEMES = {
   ice:    { name: '冰雪 · 艾莎',   emoji: '❄️', cast: '⛄', pal: ['#5BA9D9', '#BFE6F9', '#A78BD4'] },
   sea:    { name: '海底 · 菠萝屋', emoji: '🍍', cast: '🐟', pal: ['#3FBEB8', '#FFE873', '#FF9F4A'] },
@@ -508,33 +520,81 @@ function goWrite() {
   go('s-write');
   updateProgress('p3', 'dots3', sess.idx, sess.chars.length);
   document.getElementById('gridChar').textContent = c.ch;
-  resetCanvas();
+  // 等动画走完再定尺寸：切换动画是 scale(.965)->1，动画中间量尺寸会偏小
+  requestAnimationFrame(() => { resetCanvas(); setTimeout(sizeCanvas, 380); });
   setTimeout(() => sayUI('write_01', document.getElementById('writeSpeak')), 320);
+}
+
+/* ---------- 描红画布 ----------
+   三件事决定了它能不能在手机上写：
+   1) 只绑 mousedown/mousemove 时，手机完全没有鼠标事件，看着就是"点了没反应"。
+      现在统一走 Pointer Events（手指、笔、鼠标同一套），不支持时退回 touch/mouse。
+   2) 位图尺寸必须按布局尺寸（clientWidth）算。getBoundingClientRect 会带上屏幕切换
+      那 0.34 秒的缩放动画，取到的值偏小，笔迹和手指位置就会错开。
+   3) 落笔先画一个点。只连线段的话，手指点一下什么都不出现，孩子会以为坏了。
+*/
+
+function applyBrush() {
+  if (!ctx) return;
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+  ctx.strokeStyle = c || '#5BA9D9';
+  ctx.fillStyle = ctx.strokeStyle;
+  // 线宽跟着画布大小走：手机 100px 的画布上用 16px 的笔太粗，一画就糊成一片
+  ctx.lineWidth = Math.max(8, Math.min(18, (canvas.clientWidth || 320) * 0.05));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+}
+
+function sizeCanvas() {
+  if (!canvas) canvas = document.getElementById('writeCanvas');
+  if (!canvas) return;
+  const w = canvas.clientWidth || canvas.parentElement.clientWidth || 0;
+  const h = canvas.clientHeight || canvas.parentElement.clientHeight || 0;
+  if (!w || !h) return;                       // 还没排好版，等下一帧再试
+  const ratio = Math.min(window.devicePixelRatio || 1, 3);
+  const bw = Math.round(w * ratio), bh = Math.round(h * ratio);
+  if (canvas.width === bw && canvas.height === bh) return;   // 尺寸没变就别重建，会清空笔迹
+  canvas.width = bw;
+  canvas.height = bh;
+  ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);  // setTransform 而不是 scale，避免重复叠加
+  applyBrush();
 }
 
 function resetCanvas() {
   canvas = document.getElementById('writeCanvas');
-  const r = canvas.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = r.width * dpr;
-  canvas.height = r.height * dpr;
-  ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#5BA9D9';
-  inkLen = 0; lastPt = null;
+  inkLen = 0;
+  lastPt = null;
+  drawing = false;
+  sizeCanvas();
+  if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  applyBrush();
 }
 
-function pos(e) {
+function ptOf(e) {
   const r = canvas.getBoundingClientRect();
-  const p = e.touches ? e.touches[0] : e;
-  return { x: p.clientX - r.left, y: p.clientY - r.top };
+  // rect 含 CSS transform 缩放，用 clientWidth 反推比例才准
+  const sx = (canvas.clientWidth && r.width) ? r.width / canvas.clientWidth : 1;
+  const sy = (canvas.clientHeight && r.height) ? r.height / canvas.clientHeight : 1;
+  return { x: (e.clientX - r.left) / (sx || 1), y: (e.clientY - r.top) / (sy || 1) };
 }
-function down(e) { e.preventDefault(); drawing = true; resetCtx(); lastPt = pos(e); }
-function move(e) {
-  if (!drawing) return;
-  e.preventDefault();
-  const p = pos(e);
+
+function strokeStart(e) {
+  if (!ctx || !canvas.width) { sizeCanvas(); if (!ctx) return; }
+  drawing = true;
+  applyBrush();
+  lastPt = ptOf(e);
+  ctx.beginPath();
+  ctx.arc(lastPt.x, lastPt.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+  ctx.fill();
+  if (e.pointerId !== undefined && canvas.setPointerCapture) {
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+}
+
+function strokeMove(e) {
+  if (!drawing || !ctx) return;
+  const p = ptOf(e);
   if (lastPt) {
     inkLen += Math.hypot(p.x - lastPt.x, p.y - lastPt.y);
     ctx.beginPath();
@@ -544,11 +604,37 @@ function move(e) {
   }
   lastPt = p;
 }
-function up() { drawing = false; lastPt = null; }
-function resetCtx() {
-  const c = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
-  if (c) ctx.strokeStyle = c;
-  ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+function strokeEnd() { drawing = false; lastPt = null; }
+
+function bindCanvas() {
+  canvas = document.getElementById('writeCanvas');
+  if (!canvas) return;
+  const hasPointer = 'onpointerdown' in window;
+  const start = e => { e.preventDefault(); strokeStart(e); };
+  const moveH = e => { if (!drawing) return; e.preventDefault(); strokeMove(e); };
+  const endH = () => strokeEnd();
+
+  if (hasPointer) {
+    canvas.addEventListener('pointerdown', start, { passive: false });
+    canvas.addEventListener('pointermove', moveH, { passive: false });
+    canvas.addEventListener('pointerup', endH);
+    canvas.addEventListener('pointercancel', endH);
+    canvas.addEventListener('pointerleave', endH);
+  } else {
+    ['mousedown', 'touchstart'].forEach(ev => canvas.addEventListener(ev, start, { passive: false }));
+    ['mousemove', 'touchmove'].forEach(ev => canvas.addEventListener(ev, moveH, { passive: false }));
+    ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => canvas.addEventListener(ev, endH));
+  }
+
+  // 尺寸变化（转屏、分屏、浏览器工具栏收起）都要重新对位，否则笔迹会错开
+  if (window.ResizeObserver) {
+    let t = null;
+    new ResizeObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(sizeCanvas, 60);
+    }).observe(canvas);
+  }
 }
 
 /* ---- 第 4 步：选 ---- */
@@ -857,8 +943,6 @@ function buildThemePanel() {
 
 /* ---------- 绑定 ---------- */
 function bind() {
-  const $ = id => document.getElementById(id);
-
   $('btnStart').onclick = startSession;
   $('hero').onclick = e => {
     if (e.target.id !== 'btnStart' && !e.target.closest('#btnStart') && !e.target.closest('#dailyCtl')) startSession();
@@ -953,13 +1037,36 @@ function bind() {
     $('btnSound').textContent = audio.muted ? '🔇' : '🔊';
   };
 
+  // 主题面板：除了直接绑定，再用委托兜一层。
+  // 手机上点不动有两个原因——按钮被挤出屏幕（已改样式），以及绑定没跑到。
+  // 委托挂在 document 上，节点被重绘/替换也不会失效。
+  document.addEventListener('click', e => {
+    const sheet = document.getElementById('themeSheet');
+    if (!sheet) return;
+    const hit = e.target.closest ? e.target.closest('#btnTheme, [data-close-sheet]') : null;
+    if (hit && hit.id === 'btnTheme') { sheet.classList.add('on'); return; }
+    if (hit) { sheet.classList.remove('on'); return; }
+    if (e.target === sheet) sheet.classList.remove('on');   // 点背板也能关
+  }, true);   // 捕获阶段：不怕子节点 stopPropagation
+
   // 描红
-  canvas = $('writeCanvas');
-  ['mousedown','touchstart'].forEach(ev => canvas.addEventListener(ev, down, { passive: false }));
-  ['mousemove','touchmove'].forEach(ev => canvas.addEventListener(ev, move, { passive: false }));
-  ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev => canvas.addEventListener(ev, up));
+  bindCanvas();
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      if ($('s-write').classList.contains('on')) resetCanvas();
+    }, 280);
+  });
   window.addEventListener('resize', () => {
-    if ($('s-write').classList.contains('on')) resetCanvas();
+    if ($('s-write').classList.contains('on')) setTimeout(resetCanvas, 120);
+  });
+
+  // 自检：这几个按钮是主流程的命门，任何一个没绑上都说明 bind() 中途断了。
+  // 之前就是这么静默失败的——界面上点不动，控制台里什么都看不到。
+  [['btnStart', '开始'], ['btnLib', '字库'], ['btnTheme', '换肤'],
+   ['writeNext', '写好了'], ['micBtn', '话筒']].forEach(([id, label]) => {
+    const el = $(id);
+    if (!el) window.__errors.push(`缺少元素 ${id}`);
+    else if (typeof el.onclick !== 'function') window.__errors.push(`${label}按钮(${id})没有绑定事件`);
   });
 }
 

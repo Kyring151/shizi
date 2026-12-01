@@ -8,7 +8,7 @@
  *   3. 页面导航：network-first，断网回退缓存
  *      —— 这样你更新了内容，她刷新就能拿到新版
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CORE_CACHE = `core-${VERSION}`;
 const AUDIO_CACHE = `audio-${VERSION}`;
 const ART_CACHE = `art-${VERSION}`;
@@ -104,16 +104,19 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // ---- 其它静态资源：cache-first，后台顺带更新 ----
+  // ---- 其它静态资源：network-first，断网回退缓存 ----
+  // 之前是 cache-first，结果是：改了 app.js 部署上去，手机上永远还是旧代码，
+  // 界面看着像"点不动"。这个项目会频繁改，宁可多等一次网络。
   if (url.pathname.match(/\.(css|js|png|svg|webmanifest)$/)) {
     e.respondWith((async () => {
       const cache = await caches.open(CORE_CACHE);
-      const hit = await cache.match(req);
-      const net = fetch(req).then(res => {
-        if (res.ok) cache.put(req, res.clone());
-        return res;
-      }).catch(() => null);
-      return hit || net || new Response('', { status: 504 });
+      try {
+        const net = await fetch(req);
+        if (net && net.ok) cache.put(req, net.clone());
+        return net;
+      } catch (err) {
+        return (await cache.match(req)) || new Response('', { status: 504 });
+      }
     })());
     return;
   }
