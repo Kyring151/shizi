@@ -60,7 +60,6 @@ let state = {
   stickers: [],       // 已解锁贴纸 id
   theme: 'ice',
   daily: 3,
-  wall: 'wall',       // 'wall' 有壁纸，'flat' 回到纯色+纹样那一版
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -90,7 +89,6 @@ if (state.charIds !== CHARS.length) {
 }
 state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily || 3));
 if (!Array.isArray(state.stickers)) state.stickers = [];
-if (state.wall !== 'flat') state.wall = 'wall';
 
 function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -170,17 +168,7 @@ function applyTheme(key) {
   save();
   buildDecor();
   mountStickers(key);
-  applyWall();
   document.getElementById('avatar').textContent = (THEMES[key] || {}).cast || '🐰';
-}
-
-/** 壁纸开关。关掉就完全回到纯色 + 纹样那一版，不改任何其它样式。 */
-function applyWall() {
-  const on = state.wall !== 'flat';
-  document.body.classList.toggle('wall-on', on);
-  document.querySelectorAll('.wall-opt').forEach(b => {
-    b.classList.toggle('on', (b.dataset.m === 'wall') === on);
-  });
 }
 
 /** 装饰贴纸挂载。素材不够时逐级降级到 emoji，界面不会开天窗。 */
@@ -290,6 +278,42 @@ function renderHome() {
   renderStrip();
 }
 
+/* ---------- 贴纸图按需要加载 ----------
+   贴纸本是 100 张一起铺出来的。以前给每一格直接写 src，等于一进去就并发拉
+   100 张图（3-7MB），iPad 上要等十几秒，没下完的格子就是一片白——包括本该
+   显示黑色剪影的那些。现在进视口 360px 才真正赋值 src，一屏通常只拉十几张。
+*/
+let lazyObs = null;
+
+function paintImg(im) {
+  const src = im.dataset.src;
+  if (!src) return;
+  const cell = im.parentElement;
+  delete im.dataset.src;
+  im.addEventListener('load', () => cell && cell.classList.add('ready'));
+  im.addEventListener('error', () => {
+    if (cell) cell.classList.add('broken');
+    im.remove();
+  });
+  im.src = src;
+}
+
+function observeLazy(root) {
+  const list = [...root.querySelectorAll('img[data-src]')];
+  if (!list.length) return;
+  if (!('IntersectionObserver' in window)) { list.forEach(paintImg); return; }
+  if (!lazyObs) {
+    lazyObs = new IntersectionObserver((entries, obs) => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        paintImg(en.target);
+        obs.unobserve(en.target);
+      });
+    }, { rootMargin: '360px 0px' });
+  }
+  list.forEach(im => lazyObs.observe(im));
+}
+
 /** 首页贴纸条：已拿到的全部排出来（新的在前），后面接几个空位。
  *  贴纸多了就横着滑，滑到哪看到哪——她攒满一屏的时候会自己来回翻。 */
 function renderStrip() {
@@ -311,12 +335,10 @@ function renderStrip() {
     const d = document.createElement('div');
     d.className = 'stick-card r-' + s.r;
     const im = document.createElement('img');
-    im.src = stickerUrl(s);
     im.alt = '';
     im.draggable = false;
     im.decoding = 'async';
-    im.onerror = () => { im.remove(); d.classList.add('broken'); };
-    im.onload = () => d.classList.add('ready');
+    im.dataset.src = stickerUrl(s);
     d.appendChild(im);
     row.appendChild(d);
   });
@@ -337,6 +359,7 @@ function renderStrip() {
     }
   }
 
+  observeLazy(row);
   row.scrollLeft = 0;
   bindStripDrag();
   requestAnimationFrame(() => updateStripEdge());
@@ -871,13 +894,14 @@ function renderRepo() {
     list.forEach(s => {
       const on = owned.has(s.id);
       html += `<div class="repo-cell ${on ? 'on r-' + s.r : 'locked'}">
-        <img src="${stickerUrl(s)}" alt="" draggable="false">
+        <img data-src="${stickerUrl(s)}" alt="" draggable="false" decoding="async">
       </div>`;
     });
     html += `</div></div>`;
   });
 
   body.innerHTML = html || '<div class="lib-empty">贴纸还在路上</div>';
+  observeLazy(body);
 
   const total = state.stickers.length;
   document.getElementById('repoStat').textContent = `已集 ${total} / ${STICKERS.length}`;
@@ -1030,14 +1054,6 @@ function bind() {
   // 贴纸本
   $('repoTopBack').onclick = () => { go('s-home'); renderHome(); };
   $('btnRepo').onclick = openRepo;
-
-  // 壁纸 / 纯色
-  $('wallToggle').onclick = e => {
-    const b = e.target.closest('.wall-opt');
-    if (!b) return;
-    state.wall = b.dataset.m === 'flat' ? 'flat' : 'wall';
-    save(); applyWall();
-  };
 
   // 字库
   bindLibGrid();

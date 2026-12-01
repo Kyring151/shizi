@@ -26,7 +26,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.85);
-  --pat: url("patterns/ice.svg");  --wall: url("walls/ice.jpg");  --pat-size: 138px;
+  --pat: url("patterns/ice.svg");  --pat-size: 138px;
   --btn-a: #74C2EA;  --btn-b: #4A96C8;
   --hero-tint: linear-gradient(168deg, rgba(212,239,255,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(224,243,255,.8) 0%, rgba(255,255,255,0) 72%);
@@ -42,7 +42,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2814F;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/sea.svg");  --wall: url("walls/sea.jpg");  --pat-size: 132px;
+  --pat: url("patterns/sea.svg");  --pat-size: 132px;
   --btn-a: #4FD0C8;  --btn-b: #31A9A3;
   --hero-tint: linear-gradient(168deg, rgba(255,244,175,.9) 0%, rgba(255,255,255,0) 58%);
   --opt-tint: linear-gradient(170deg, rgba(255,246,196,.8) 0%, rgba(255,255,255,0) 72%);
@@ -58,7 +58,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #E46B6B;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/zoo.svg");  --wall: url("walls/zoo.jpg");  --pat-size: 126px;
+  --pat: url("patterns/zoo.svg");  --pat-size: 126px;
   --btn-a: #F09A50;  --btn-b: #D2732B;
   --hero-tint: linear-gradient(168deg, rgba(255,232,203,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(255,237,213,.85) 0%, rgba(255,255,255,0) 72%);
@@ -74,7 +74,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #EF7B4E;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/minion.svg");  --wall: url("walls/minion.jpg");  --pat-size: 128px;
+  --pat: url("patterns/minion.svg");  --pat-size: 128px;
   --btn-a: #4C6DAB;  --btn-b: #2E4780;
   --hero-tint: linear-gradient(168deg, rgba(255,244,176,.92) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(236,243,255,.85) 0%, rgba(255,255,255,0) 72%);
@@ -90,7 +90,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.92);
-  --pat: url("patterns/pastel.svg");  --wall: url("walls/pastel.jpg");  --pat-size: 130px;
+  --pat: url("patterns/pastel.svg");  --pat-size: 130px;
   --btn-a: #FA95B0;  --btn-b: #DC6E8C;
   --hero-tint: linear-gradient(168deg, rgba(255,236,244,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(255,240,247,.85) 0%, rgba(255,255,255,0) 72%);
@@ -106,7 +106,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.92);
-  --pat: url("patterns/pony.svg");  --wall: url("walls/pony.jpg");  --pat-size: 132px;
+  --pat: url("patterns/pony.svg");  --pat-size: 132px;
   --btn-a: #A877E4;  --btn-b: #7F4FC2;
   --hero-tint: linear-gradient(168deg, rgba(240,228,255,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(246,238,255,.85) 0%, rgba(255,255,255,0) 72%);
@@ -122,7 +122,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #EF8A62;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/pop.svg");  --wall: url("walls/pop.jpg");  --pat-size: 124px;
+  --pat: url("patterns/pop.svg");  --pat-size: 124px;
   --btn-a: #F08E9F;  --btn-b: #D2667B;
   --hero-tint: linear-gradient(168deg, rgba(255,235,220,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(255,242,232,.85) 0%, rgba(255,255,255,0) 72%);
@@ -138,7 +138,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2903F;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/chick.svg");  --wall: url("walls/chick.jpg");  --pat-size: 130px;
+  --pat: url("patterns/chick.svg");  --pat-size: 130px;
   --btn-a: #7FC74A;  --btn-b: #5C9B2E;
   --hero-tint: linear-gradient(168deg, rgba(233,249,214,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(240,251,226,.85) 0%, rgba(255,255,255,0) 72%);
@@ -154,7 +154,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #E2603F;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/ultra.svg");  --wall: url("walls/ultra.jpg");  --pat-size: 134px;
+  --pat: url("patterns/ultra.svg");  --pat-size: 134px;
   --btn-a: #3C70BC;  --btn-b: #21497F;
   --hero-tint: linear-gradient(168deg, rgba(220,232,250,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(230,238,252,.85) 0%, rgba(255,255,255,0) 72%);
@@ -192,38 +192,6 @@ body {
   transition: background .5s;
   z-index: 0;
 }
-
-/* ---------- 壁纸层 ----------
-   每套主题一张 1280×793 的横屏背景（生成的，不是抓的），模糊和亮度归一已经
-   写进图片里了，这里只叠一层很淡的白，保证正文和标题的对比度。
-   退档：body 上没有 .wall-on 时 opacity 归零，回到纯色 + 纹样那一版。 */
-.wall {
-  position: absolute; inset: -4%;
-  background-image:
-    linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,.14) 52%, rgba(255,255,255,.34) 100%),
-    var(--wall, none);
-  background-size: cover, cover;
-  background-position: center, center;
-  background-repeat: no-repeat, no-repeat;
-  opacity: 0; transition: opacity .55s ease;
-  z-index: 0; pointer-events: none;
-}
-body.wall-on .wall { opacity: 1; }
-/* 壁纸模式下关掉漂浮光点：白点在实景上是灰斑，会显脏 */
-body.wall-on .float-deco { display: none; }
-
-/* 壁纸 / 纯色切换按钮 */
-.wall-toggle { display: flex; gap: 10px; margin: 2px 0 16px; }
-.wall-opt {
-  flex: 1; border: none; cursor: pointer; font-family: inherit;
-  font-weight: 700; font-size: clamp(13px,1.8vh,15px);
-  padding: clamp(10px,1.6vh,13px) 0; border-radius: clamp(12px,1.6vh,15px);
-  background: rgba(0,0,0,.055); color: var(--ink-soft);
-  transition: background .18s, color .18s, transform .12s;
-}
-.wall-opt:active { transform: scale(.97); }
-.wall-opt.on { background: var(--primary); color: #fff;
-  box-shadow: 0 5px 14px -5px rgba(0,0,0,.35); }
 
 /* 漂浮装饰点：让孩子觉得界面"活着" */
 .float-deco { position: fixed; border-radius: 50%; pointer-events: none; z-index: 1;
@@ -391,7 +359,7 @@ body.wall-on .float-deco { display: none; }
   flex: 0 0 auto; width: clamp(78px,9.6vh,108px); aspect-ratio: 1;
   border-radius: clamp(14px,2vh,20px);
   background-color: var(--card);
-  background-image: linear-gradient(168deg, #fff 0%, rgba(0,0,0,.045) 100%);
+  background-image: linear-gradient(168deg, #fff 0%, rgba(0,0,0,.075) 100%);
   display: grid; place-items: center;
   /* 这里原来是 padding:7%，百分比是相对父容器宽度算的——96px 的卡片会吃到 69px 内边距，
      内容区被挤成 0，贴纸缩成一小点。改成定值 + border-box。 */
@@ -402,7 +370,7 @@ body.wall-on .float-deco { display: none; }
 }
 .stick-card img {
   width: 100%; height: 100%; object-fit: contain;
-  filter: drop-shadow(0 2px 3px rgba(0,0,0,.16));   /* 给白角色的边缘留一道影 */
+  filter: drop-shadow(0 1.5px 2.5px rgba(0,0,0,.26));   /* 给白角色的边缘留一道影 */
 }
 /* 图片挂了也别留个空白方块，退回问号 */
 .stick-card.broken::after {
@@ -1211,19 +1179,35 @@ body.wall-on .float-deco { display: none; }
   justify-content: start; }
 .repo-cell {
   aspect-ratio: 1; border-radius: clamp(12px,1.8vh,18px);
-  background: var(--card); display: grid; place-items: center; padding: 9px;
+  /* 底色压一点点中心暗角：雪宝、艾莎这类全身白的贴纸，
+     在纯白卡上几乎看不见，等于"这格没加载出来" */
+  background-color: var(--card);
+  background-image: radial-gradient(circle at 50% 62%, rgba(0,0,0,.075), rgba(0,0,0,0) 74%);
+  display: grid; place-items: center; padding: 9px;
   box-sizing: border-box;
   box-shadow: 0 5px 16px -6px rgba(0,0,0,.14);
   position: relative; overflow: hidden;
   transition: transform .18s cubic-bezier(.34,1.5,.64,1);
 }
 .repo-cell img { width: 100%; height: 100%; object-fit: contain;
-  filter: drop-shadow(0 2px 3px rgba(0,0,0,.14)); }
+  filter: drop-shadow(0 1.5px 2.5px rgba(0,0,0,.28)); }
 /* 没解锁的压成纯黑剪影：轮廓还在、认不出是谁，正好是"还没拿到"的感觉。
    0.15 太淡了，在浅色底上几乎看不见，提到 0.3 才有"影子"的份量。 */
 .repo-cell.locked { background: rgba(255,255,255,.5); box-shadow: none;
   border: 2px dashed rgba(0,0,0,.09); }
 .repo-cell.locked img { filter: brightness(0); opacity: .38; }
+
+/* 图还没进来时先给一道浅光，别让整格空白看着像坏了 */
+.repo-cell:not(.ready):not(.broken)::after {
+  content: ''; position: absolute; inset: 12%; border-radius: 8px;
+  background: linear-gradient(100deg, transparent 20%, rgba(0,0,0,.055) 46%, transparent 72%);
+  background-size: 220% 100%;
+  animation: stickShimmer 1.1s linear infinite;
+}
+.repo-cell.broken::after {
+  content: '?'; position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: clamp(16px,2.4vh,22px); font-weight: 800; color: var(--ink-soft); opacity: .5;
+}
 .repo-cell.on.r-SSR { box-shadow: 0 0 0 3px #F5B301, 0 8px 22px -6px rgba(245,179,1,.5); }
 .repo-cell.on.r-SR  { box-shadow: 0 0 0 3px #B48BE8, 0 8px 22px -6px rgba(180,139,232,.4); }
 
@@ -1265,6 +1249,5 @@ body.wall-on .float-deco { display: none; }
   .theme-item { padding: 9px 8px; gap: 6px; border-radius: 13px; }
   .theme-swatch { height: 32px; }
   .theme-name { font-size: 11.5px; }
-  .wall-toggle { margin: 10px 0 12px; }
   .sheet-close { margin-top: 12px; }
 }

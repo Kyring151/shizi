@@ -8,7 +8,7 @@
  *   3. 页面导航：network-first，断网回退缓存
  *      —— 这样你更新了内容，她刷新就能拿到新版
  */
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CORE_CACHE = `core-${VERSION}`;
 const AUDIO_CACHE = `audio-${VERSION}`;
 const ART_CACHE = `art-${VERSION}`;
@@ -24,15 +24,6 @@ const CORE = [
   './assets/app.js',
   './assets/data.js',
   './assets/art-data.js',
-  './assets/walls/ice.jpg',
-  './assets/walls/sea.jpg',
-  './assets/walls/zoo.jpg',
-  './assets/walls/minion.jpg',
-  './assets/walls/pastel.jpg',
-  './assets/walls/pony.jpg',
-  './assets/walls/pop.jpg',
-  './assets/walls/chick.jpg',
-  './assets/walls/ultra.jpg',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-192.png',
