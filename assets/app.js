@@ -31,6 +31,7 @@ let state = {
   stars: 0,
   theme: 'ice',
   daily: 3,         // 今天练几个，家长可调
+  books: [],        // 已读完的小书编号，书架上会盖章
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -257,37 +258,37 @@ function renderHome() {
   document.getElementById('homePct').textContent = p + '%';
   document.getElementById('homeCnt').textContent = `${state.learned.length} / ${TOTAL}`;
 
-  // 书架
+  // 书架：1000 字共 100 本，一次只显示 8 本，窗口跟着进度移动，
+  // 否则横排 100 张卡片，她永远滑不到自己刚解锁的那一本。
   const row = document.getElementById('shelfRow');
   row.innerHTML = '';
-  const books = [
-    { name: '我的身体', n: 1, need: 10, colors: ['#5BA9D9', '#7ECFE6'] },
-    { name: '我的家',   n: 2, need: 20, colors: ['#F0819F', '#FFB3C9'] },
-    { name: '吃的',     n: 3, need: 30, colors: ['#FFC93C', '#FFE873'] },
-    { name: '动物',     n: 4, need: 40, colors: ['#4FA88B', '#7ECF9E'] },
-    { name: '天上的',   n: 5, need: 50, colors: ['#9463D4', '#C79BEA'] },
-  ];
-  document.getElementById('shelfSub').textContent =
-    `已学 ${state.learned.length} 个字 · 学满 10 个字解锁一本`;
+  const learned = state.learned.length;
+  const unlocked = BOOK_LIST.filter(b => learned >= b.need).length;
+  const start = Math.max(0, unlocked - 4);
+  const shown = BOOK_LIST.slice(start, start + 8);
 
-  books.forEach(b => {
+  document.getElementById('shelfSub').textContent =
+    `第 ${unlocked} / ${BOOK_LIST.length} 本已解锁 · 每学 10 个字开一本`;
+
+  shown.forEach((b, i) => {
     const d = document.createElement('div');
-    const unlocked = state.learned.length >= b.need;
-    d.className = 'book' + (unlocked ? '' : ' locked');
-    if (unlocked) {
-      d.style.background = `linear-gradient(150deg, ${b.colors[0]}, ${b.colors[1]})`;
+    const on = learned >= b.need;
+    d.className = 'book' + (on ? '' : ' locked');
+    if (on) {
+      const c = BOOK_COLORS[(b.n - 1) % BOOK_COLORS.length];
+      d.style.background = `linear-gradient(150deg, ${c[0]}, ${c[1]})`;
       const si = ART[state.theme] || [];
       const st = si.length
         ? `<img class="book-sticker" src="${ART_BASE}${state.theme}/${si[(b.n + 1) % si.length]}" alt="" draggable="false">`
         : '';
-      d.innerHTML = `${st}<div style="font-size:11px;opacity:.85;margin-bottom:4px;position:relative">第 ${b.n} 本</div>` +
-                    `<div style="position:relative">${b.name}</div>`;
+      const done = state.books.includes(b.n) ? '<div class="book-done">⭐</div>' : '';
+      d.innerHTML = `${st}${done}<div class="book-no">第 ${b.n} 本</div>` +
+                    `<div class="book-title">${b.name}</div>`;
       d.onclick = () => openBook(b);
     } else {
       // 锁住的卡片要说清楚"差多少"，否则孩子只知道打不开，不知道怎么办。
       // 她还不识字，所以点一下会有语音告诉她。
-      const left = b.need - state.learned.length;
-      d.innerHTML = `<div class="lock-icon">🔒</div><div class="lock-need">还差 ${left}</div>`;
+      d.innerHTML = `<div class="lock-icon">🔒</div><div class="lock-need">还差 ${b.need - learned}</div>`;
       d.onclick = () => {
         d.classList.add('shake');
         setTimeout(() => d.classList.remove('shake'), 420);
@@ -682,36 +683,53 @@ function confetti() {
 }
 
 /* ---------- 小书 ---------- */
-const BOOKS = {
-  1: {
-    name: '我的身体',
-    pages: [
-      { ill: '🧍', text: '人', kind: 'ren' },
-      { ill: '👄', text: '口', kind: 'kou' },
-      { ill: '✋', text: '手', kind: 'shou' },
-      { ill: '👁️', text: '目', kind: 'mu' },
-      { ill: '👂', text: '耳', kind: 'er' },
-      { ill: '🎉', text: '我都认识', kind: null },
-    ],
-  },
-};
-let bookPage = 0, curBook = BOOKS[1];
+/* 小书由 data/books.json 生成（app/assets/books.js），代码里不再写死内容。
+   第 N 本只允许使用字库前 N*10 个字，这本书她才每个字都认识。 */
+const BOOKS = {};
+const BOOK_LIST = window.BOOKS_DATA || [];
+BOOK_LIST.forEach(b => { BOOKS[b.n] = b; });
+
+/* 书架配色：循环一组柔和渐变，不按书号手写 */
+const BOOK_COLORS = [
+  ['#5BA9D9', '#7ECFE6'], ['#F0819F', '#FFB3C9'], ['#FFC93C', '#FFE873'],
+  ['#4FA88B', '#7ECF9E'], ['#9463D4', '#C79BEA'], ['#F08A4B', '#FFB989'],
+  ['#5B8DEF', '#9DC0FF'], ['#D96BA8', '#F5A8CE'],
+];
+
+let bookPage = 0, curBook = BOOKS[1], curBookNo = 1;
 
 function openBook(b) {
   // 只有真写了内容的书才打开；没有的不拿第 1 本顶替，会让孩子读到不相干的东西
   if (!BOOKS[b.n]) { sayUI('book_10', null); return; }
   curBook = BOOKS[b.n];
+  curBookNo = b.n;
   bookPage = 0;
   document.getElementById('bookName').textContent = curBook.name;
   go('s-book');
   renderPage();
+  // 「翻开第一页」之后自动念正文，她不用自己找喇叭
   setTimeout(() => sayUI('book_02', null), 300);
+  setTimeout(() => readPage(), 1500);
 }
 
 function renderPage() {
   const p = curBook.pages[bookPage];
   document.getElementById('pageIllus').textContent = p.ill;
-  document.getElementById('pageText').textContent = p.text;
+  const txt = document.getElementById('pageText');
+  txt.textContent = p.text;
+  txt.classList.toggle('page-end', !!p.end);   // 结束页只有一个星，字号放大
+
+  // 每本书配一个陪读角色，跟着当前主题皮肤走
+  const guide = document.getElementById('bookGuide');
+  const si = (window.ART || {})[state.theme] || [];
+  if (guide) {
+    if (si.length) {
+      guide.src = `${ART_BASE}${state.theme}/${si[2 % si.length]}`;
+      guide.style.display = '';
+    } else {
+      guide.style.display = 'none';
+    }
+  }
 
   const dots = document.getElementById('pageDots');
   dots.innerHTML = '';
@@ -731,8 +749,9 @@ function renderPage() {
 function readPage() {
   const p = curBook.pages[bookPage];
   const sp = document.getElementById('pageSpeak');
-  if (p.kind) playSeq([['char', p.kind]], sp);
-  else sayUI('book_05', sp);
+  // 结束页只有星星：夸她一句，不念那个符号
+  if (p.end) { sayUI('book_04', sp); return; }
+  playOne('book', `b${curBookNo}-${bookPage + 1}`, sp);
 }
 
 /* ---------- 字库（家长用） ---------- */
@@ -895,8 +914,16 @@ function bind() {
   $('pageSpeak').onclick = readPage;
   $('bookPage').onclick = readPage;
   $('pageNext').onclick = () => {
-    if (bookPage >= curBook.pages.length - 1) { go('s-home'); renderHome(); return; }
-    bookPage++; renderPage(); readPage();
+    if (bookPage >= curBook.pages.length - 1) {
+      // 读完这一本：先夸她，再回书架。直接跳走会把语音打断。
+      if (!state.books.includes(curBookNo)) {
+        state.books.push(curBookNo); save();
+      }
+      sayUI('book_05', null);
+      setTimeout(() => { go('s-home'); renderHome(); }, 2200);
+      return;
+    }
+    bookPage++; renderPage(); setTimeout(readPage, 260);
   };
 
   // 字库

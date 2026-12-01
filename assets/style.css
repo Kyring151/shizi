@@ -812,3 +812,53 @@ body {
   min-height: clamp(230px, 40vh, 360px);
   justify-content: center;
 }
+
+/* ==========================================================================
+   小书补齐：陪读角色 / 结束页 / 读完盖章 / 书脊文字分层
+   ========================================================================== */
+
+/* 陪读角色：贴在书页右上角，跟当前主题皮肤走。
+   孩子读的时候有个"人"在场，比自己对着白纸念更容易开口。 */
+.book-page { position: relative; }
+.book-guide {
+  position: absolute;
+  top: clamp(-18px, -1.6vh, -8px);
+  right: clamp(-16px, -1.2vw, -6px);
+  width: clamp(58px, 9vh, 96px);
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.16));
+  transform: rotate(6deg);
+  pointer-events: none;
+  animation: bob 5s ease-in-out infinite;
+  --rot: 6deg;
+}
+
+/* 结束页只有一个星，放大到当主视觉 */
+.page-text.page-end {
+  font-size: clamp(64px, 13vh, 120px);
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+
+/* 读完了在书脊上盖一颗星 */
+.book-done {
+  position: absolute;
+  top: 6px; left: 7px;
+  font-size: clamp(14px, 2.1vh, 18px);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.25));
+  z-index: 3;
+}
+
+/* 书脊文字分两层：编号小、书名大，远看也能分清是哪本 */
+.book-no {
+  font-size: clamp(9px, 1.3vh, 11px);
+  opacity: .82;
+  letter-spacing: .04em;
+  margin-bottom: 3px;
+  position: relative;
+}
+.book-title {
+  position: relative;
+  font-size: clamp(12px, 1.8vh, 15px);
+  line-height: 1.3;
+  text-shadow: 0 1px 3px rgba(0,0,0,.18);
+}
