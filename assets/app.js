@@ -367,25 +367,35 @@ function goTeach() {
   document.getElementById('bigPinyin').textContent = c.py;
   document.getElementById('bigWord').textContent = c.w;
   document.getElementById('etymText').textContent = c.h || '';
-  document.getElementById('etymPic').textContent = charEmoji(c);
+  // 没配图的字只留口诀，不占一块空白
+  const pic = document.getElementById('etymPic');
+  const emo = charEmoji(c);
+  pic.textContent = emo;
+  pic.hidden = !emo;
 
   setTimeout(() => playSeq([['teach', c.id]], document.getElementById('teachSpeak')), 340);
 }
 
-/** 每个字配一个能一眼认出的图示 */
+/* 每个字配一个能一眼认出的图示。key 是字库 id（Unicode 码位），
+ * 之前用拼音做 key，字库为了编小书调过顺序后全部对不上，
+ * 结果整张字源卡都退化成占位方块。加字要补这里就在 build 之后跑 tools/lint_emoji.py。*/
 const CHAR_EMOJI = {
-  ren:'🧍', kou:'👄', shou:'✋', mu:'👁️', er:'👂', tou:'🧑', ya:'🦷', jiao:'🦶', xin:'❤️', da:'🙆',
-  ba:'👨', ma:'👩', jia:'🏠', men:'🚪', chuang:'🪟', chuang2:'🛏️', 'nǚ':'👧', nan:'👦', hao:'🤗', xiao:'🤏',
-  mi:'🍚', fan:'🍚', shui:'💧', guo:'🍎', cai:'🥬', yu:'🐟', rou:'🥩', dan:'🥚', chi:'😋', he:'🥤',
-  mao:'🐱', gou:'🐶', niao:'🐦', chong:'🐛', ma3:'🐴', niu:'🐮', yang:'🐑', ji:'🐔', fei:'🕊️', pao:'🏃',
-  ri:'☀️', yue:'🌙', xing:'⭐', yun:'☁️', yu3:'🌧️', feng:'💨', xue:'❄️', tian:'🌤️', huo:'🔥', guang:'✨',
-  hua:'🌸', cao:'🌿', shu:'🌳', mu2:'🪵', ye:'🍃', tu:'🟫', shi:'🪨', tian2:'🌾', shan:'⛰️', sheng:'🌱',
-  zou:'🚶', kan:'👀', ting:'👂', shuo:'💬', xiao2:'😄', ku:'😭', shui2:'😴', qi:'🌅', zuo:'🪑', zhan:'🧍',
-  hong:'🔴', huang:'🟡', bai:'⚪', hei:'⚫', shang:'⬆️', xia:'⬇️', li:'📦', wai:'🌍', zhong:'🎯', ban:'✂️',
-  lai:'👋', qu:'🚪', gei:'🎁', na:'🤲', kai:'🔓', guan:'🔒', zhao:'🔍', wan:'⚽', xiang:'💭', yao:'🙏',
-  yi:'1️⃣', er2:'2️⃣', san:'3️⃣', duo:'➕', shao:'➖', ge:'🔢', pian:'🍂', tiao:'🐟', quan:'👨‍👩‍👧', wo:'🙋',
+  u4eba:'🧍', u53e3:'👄', u624b:'✋', u76ee:'👁️', u8033:'👂', u5934:'🧑', u7259:'🦷', u811a:'🦶',
+  u5fc3:'❤️', u5927:'🙆', u7238:'👨', u5988:'👩', u5bb6:'🏠', u95e8:'🚪', u7a97:'🪟', u5e8a:'🛏️',
+  u5973:'👧', u7537:'👦', u597d:'🤗', u5c0f:'🤏', u7c73:'🍚', u996d:'🍚', u6c34:'💧', u679c:'🍎',
+  u83dc:'🥬', u9c7c:'🐟', u8089:'🥩', u86cb:'🥚', u5403:'😋', u559d:'🥤', u732b:'🐱', u72d7:'🐶',
+  u9e1f:'🐦', u866b:'🐛', u9a6c:'🐴', u725b:'🐮', u7f8a:'🐑', u9e21:'🐔', u98de:'🕊️', u8dd1:'🏃',
+  u65e5:'☀️', u6708:'🌙', u661f:'⭐', u4e91:'☁️', u96e8:'🌧️', u98ce:'💨', u96ea:'❄️', u5929:'🌤️',
+  u706b:'🔥', u5149:'✨', u82b1:'🌸', u8349:'🌿', u6811:'🌳', u6728:'🪵', u53f6:'🍃', u571f:'🟫',
+  u77f3:'🪨', u7530:'🌾', u5c71:'⛰️', u751f:'🌱', u8d70:'🚶', u770b:'👀', u542c:'👂', u8bf4:'💬',
+  u7b11:'😄', u54ed:'😭', u7761:'😴', u8d77:'🌅', u5750:'🪑', u7ad9:'🧍', u7ea2:'🔴', u9ec4:'🟡',
+  u767d:'⚪', u9ed1:'⚫', u4e0a:'⬆️', u4e0b:'⬇️', u91cc:'📦', u5916:'🌍', u4e2d:'🎯', u534a:'✂️',
+  u6765:'👋', u53bb:'🚪', u7ed9:'🎁', u62ff:'🤲', u5f00:'🔓', u5173:'🔒', u627e:'🔍', u73a9:'⚽',
+  u60f3:'💭', u8981:'🙏', u4e00:'1️⃣', u4e8c:'2️⃣', u4e09:'3️⃣', u591a:'➕', u5c11:'➖', u4e2a:'🔢',
+  u7247:'🍂', u6761:'🐟', u5168:'👨‍👩‍👧', u6211:'🙋',
 };
-const charEmoji = c => CHAR_EMOJI[c.id] || '🔤';
+/** 没有配图就返回空串，界面上把图片区整个收起来，别留一个方块 */
+const charEmoji = c => CHAR_EMOJI[c.id] || '';
 
 /* ---- 第 2 步：读（录音 + 回放对比） ---- */
 let micStream = null, micState = null;     // null=未检测 true/false
