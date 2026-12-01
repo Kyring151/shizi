@@ -60,6 +60,9 @@ let state = {
   stickers: [],       // 已解锁贴纸 id
   theme: 'ice',
   daily: 3,
+  streak: { n: 0, last: '' },   // 连续打卡：n 天数，last 最后一次打卡的日期
+  wrong: {},                    // 错字本：字 id -> 踩坑次数
+  mode: 'new',                  // 'new' 学新字 / 'wrong' 从错字本出题
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -89,6 +92,45 @@ if (state.charIds !== CHARS.length) {
 }
 state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily || 3));
 if (!Array.isArray(state.stickers)) state.stickers = [];
+if (!state.streak || typeof state.streak !== 'object') state.streak = { n: 0, last: '' };
+if (!state.wrong || typeof state.wrong !== 'object' || Array.isArray(state.wrong)) state.wrong = {};
+if (state.mode !== 'wrong') state.mode = 'new';
+
+const dayStr = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayShift = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); };
+
+const wrongIds = () => Object.keys(state.wrong || {});
+/** 第 3、4 关选错一次就进错字本。同一个字反复错只累加次数，不重复占位。 */
+function addWrong(id) {
+  if (!id) return;
+  state.wrong[id] = (state.wrong[id] || 0) + 1;
+  save();
+}
+/** 从错字本里复习答对了才出库。学新字时答对不算——那个字本来就不该在库里 */
+function clearWrong(id) {
+  if (state.wrong && state.wrong[id]) { delete state.wrong[id]; save(); }
+}
+
+/** 连续打卡：今天第一次学完才 +1。昨天的能接上就累加，断了从 1 重新数 */
+function bumpStreak() {
+  const t = dayStr();
+  if (state.streak.last === t) return;
+  state.streak.n = state.streak.last === dayShift(-1) ? (state.streak.n || 0) + 1 : 1;
+  state.streak.last = t;
+  save();
+}
+
+/** 火苗：今天学过是亮的；昨天也没学，连续天数就断了，显示 0 */
+function renderStreak() {
+  const el = document.getElementById('streak');
+  if (!el) return;
+  const doneToday = state.streak.last === dayStr();
+  const broken = state.streak.last && state.streak.last !== dayStr() && state.streak.last !== dayShift(-1);
+  if (broken && state.streak.n) { state.streak.n = 0; save(); }
+  document.getElementById('streakNum').textContent = doneToday || !broken ? (state.streak.n || 0) : 0;
+  el.classList.toggle('on', doneToday);
+}
 
 function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -249,6 +291,11 @@ function currentGroupIndex() {
 /** 每日待学字：当前组内随机 → 不够再取后面的组 → 最后补前面漏掉的字。
  *  全局随机会抽出「山 + 舔 + 鸭」这种毫无关联的组合，记忆没有钩子。 */
 function pickToday(count) {
+  // 勾了「复习错字」就只从错字本出题，一个生字都不掺
+  if (state.mode === 'wrong') {
+    const pool = CHARS.filter(c => state.wrong[c.id]);
+    return shuffle(pool).slice(0, Math.max(0, Math.min(count, pool.length)));
+  }
   const learned = learnedSet();
   const pool = shuffle(CHARS.filter(c => !learned.has(c.id)));
   const g = currentGroupIndex();
@@ -264,8 +311,18 @@ function renderHome() {
   state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily));
   today = pickToday(state.daily);
 
-  document.getElementById('heroLabel').textContent =
-    today.length ? `今天有 ${today.length} 个新朋友` : '全都学完啦';
+  const wrongN = wrongIds().length;
+  const reviewing = state.mode === 'wrong';
+  document.getElementById('heroLabel').textContent = reviewing
+    ? (today.length ? `今天复习 ${today.length} 个错字` : '错字本是空的')
+    : (today.length ? `今天有 ${today.length} 个新朋友` : '全都学完啦');
+
+  const chip = document.getElementById('srcChip');
+  chip.classList.toggle('on', reviewing);
+  chip.classList.toggle('empty', !wrongN);
+  document.getElementById('srcCount').textContent = wrongN;
+  document.getElementById('btnStart').disabled = !today.length;
+  renderStreak();
   document.getElementById('dailyNum').textContent = state.daily;
   document.getElementById('dailyMinus').disabled = state.daily <= DAILY_MIN;
   document.getElementById('dailyPlus').disabled = state.daily >= DAILY_MAX;
@@ -439,7 +496,7 @@ let sess = { chars: [], idx: 0, wrong: 0 };
 function startSession() {
   const list = today.length ? today : pickToday(state.daily);
   if (!list.length) return;
-  sess = { chars: list, idx: 0, wrong: 0 };
+  sess = { chars: list, idx: 0, wrong: 0, mode: state.mode };
   goTeach();
 }
 
@@ -674,11 +731,13 @@ function onPick(btn, opt, target) {
   if (opt.id === target.id) {
     btn.dataset.locked = '1';
     btn.classList.add('correct');
+    if (sess.mode === 'wrong') clearWrong(target.id);
     sayUIseq([pick(RIGHT_IDS)], document.getElementById('quizSpeak'));
     document.querySelectorAll('.opt').forEach(b => { if (b !== btn) b.classList.add('dim'); });
     setTimeout(goFind, 1150);
   } else {
     sess.wrong++;
+    addWrong(target.id);
     btn.classList.add('wrong');
     setTimeout(() => btn.classList.remove('wrong'), 450);
     if (sess.wrong >= 2) {
@@ -745,11 +804,13 @@ function onFindPick(btn, ch, target) {
   if (ch === target.ch) {
     btn.dataset.locked = '1';
     btn.classList.add('correct');
+    if (sess.mode === 'wrong') clearWrong(target.id);
     sayUIseq([pick(RIGHT_IDS)], document.getElementById('findSpeak'));
     document.querySelectorAll('.find-char').forEach(b => { if (b !== btn) b.classList.add('dim'); });
     setTimeout(nextChar, 1150);
   } else {
     sess.wrong++;
+    addWrong(target.id);
     btn.classList.add('wrong');
     setTimeout(() => btn.classList.remove('wrong'), 450);
     if (sess.wrong >= 2) {
@@ -817,7 +878,9 @@ function burstConfetti() {
 function goDone() {
   go('s-done');
   const n = sess.chars.length;
-  document.getElementById('doneSub').textContent = `你学会了 ${n} 个字`;
+  document.getElementById('doneSub').textContent =
+    sess.mode === 'wrong' ? `复习了 ${n} 个字` : `你学会了 ${n} 个字`;
+  bumpStreak();
 
   // 记账：先去重，再算进度；累计学时只增不减，贴纸按它发
   let added = 0;
@@ -975,7 +1038,9 @@ function bindLibReset() {
   const start = () => {
     t = setTimeout(() => {
       if (confirm('清空全部学习进度和贴纸？')) {
-        state.learned = []; state.learnedTotal = 0; state.stickers = []; save();
+        state.learned = []; state.learnedTotal = 0; state.stickers = [];
+        state.wrong = {}; state.streak = { n: 0, last: '' }; state.mode = 'new';
+        save();
         renderLib();
       }
     }, 1500);
@@ -1013,11 +1078,19 @@ function buildThemePanel() {
 function bind() {
   $('btnStart').onclick = startSession;
   $('hero').onclick = e => {
-    if (e.target.id !== 'btnStart' && !e.target.closest('#btnStart') && !e.target.closest('#dailyCtl')) startSession();
+    if (e.target.id !== 'btnStart' && !e.target.closest('#btnStart')
+        && !e.target.closest('#dailyCtl') && !e.target.closest('#srcChip')) startSession();
   };
 
   // 注意：这里不要再给 ± 绑 onclick。bindStepper() 已经用 pointerdown 处理了单击和长按连加，
   // 两边同时绑的话一次点击会走两遍，点一下跳两个数。
+
+  // 出题来源切换
+  $('srcChip').onclick = e => {
+    e.stopPropagation();          // 别冒泡到 #hero，点开关不该直接开始学习
+    state.mode = state.mode === 'wrong' ? 'new' : 'wrong';
+    save(); renderHome();
+  };
 
   // 第 1 步
   $('teachBack').onclick = () => { go('s-home'); renderHome(); };
