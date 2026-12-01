@@ -134,7 +134,15 @@ function popStreak(el) {
 }
 
 /** 火苗：今天学过是亮的；昨天也没学，连续天数就断了，显示 0 */
-const WEEK_CN = ['日', '一', '二', '三', '四', '五', '六'];
+const WEEK_CN = ['一', '二', '三', '四', '五', '六', '日'];
+
+/** 从某个日期字符串前后挪 n 天 */
+function shiftDay(s, n) {
+  const [y, m, d] = s.split('-').map(Number);
+  const t = new Date(y, m - 1, d);
+  t.setDate(t.getDate() + n);
+  return dayStr(t);
+}
 
 function renderStreak() {
   const el = document.getElementById('streak');
@@ -146,24 +154,27 @@ function renderStreak() {
   document.getElementById('streakNum').textContent = n;
   el.classList.toggle('on', doneToday);
 
-  // 一周七天：每格写星期几，打过卡的填成金色。
-  // 连续区间是 [last-(n-1), last]。换算成"距今几天"：last 落在第 k 天前，
-  // 那这段区间就是 off ∈ [k, k+n-1]（off 越大越早）。
+  // 一周七天：固定周一到周日（自然周），不是"最近七天"滚动。
+  // 滚动窗口会让人看到"周三在最前面"这种莫名其妙的排列，一周从周一排才符合直觉。
   const week = document.getElementById('streakWeek');
   if (week) {
     if (week.children.length !== 7) week.innerHTML = '<span></span>'.repeat(7);
-    const idxOfLast = state.streak.last
-      ? [0, 1, 2, 3, 4, 5, 6].find(o => dayShift(-o) === state.streak.last)
-      : undefined;
-    const today = new Date();
+    // 连续区间 = [last-(n-1), last]，先摊成日期集合，再逐格判断
+    const hits = new Set();
+    if (state.streak.last && n > 0) {
+      for (let i = 0; i < n; i++) hits.add(shiftDay(state.streak.last, -i));
+    }
+    const todayStr = dayStr();
+    const now = new Date();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));   // 周一为 0
     [...week.children].forEach((cell, i) => {
-      const off = 6 - i;                    // 0 = 今天，6 = 六天前
-      const d = new Date(today); d.setDate(d.getDate() - off);
-      const hit = idxOfLast !== undefined && n > 0
-        && off >= idxOfLast && off <= idxOfLast + (n - 1);
-      cell.textContent = WEEK_CN[d.getDay()];
-      cell.classList.toggle('on', hit);
-      cell.classList.toggle('today', off === 0);
+      const d = new Date(monday); d.setDate(monday.getDate() + i);
+      const ds = dayStr(d);
+      cell.textContent = WEEK_CN[i];
+      cell.classList.toggle('on', hits.has(ds));
+      cell.classList.toggle('today', ds === todayStr);
+      cell.classList.toggle('future', ds > todayStr);   // 还没到的那几天淡着显示
     });
   }
 
@@ -249,14 +260,6 @@ function applyTheme(key) {
   buildDecor();
   mountStickers(key);
   document.getElementById('avatar').textContent = (THEMES[key] || {}).cast || '🐰';
-  paintSkinDock(key);
-}
-
-/** 衣柜牌：牌面底色由主题变量自动跟着变，这里只刷新下面那三颗色盘 */
-function paintSkinDock(key) {
-  const t = THEMES[key] || {};
-  const pal = document.getElementById('skinPal');
-  if (pal) [...pal.children].forEach((i, n) => { i.style.background = (t.pal || [])[n] || '#fff'; });
 }
 
 /** 装饰贴纸挂载。素材不够时逐级降级到 emoji，界面不会开天窗。 */
