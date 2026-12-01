@@ -324,6 +324,8 @@ body {
   font-size: clamp(44px,7vh,66px);
 }
 .etym-text { font-size: clamp(13px,1.9vh,15.5px); line-height: 1.6; color: var(--ink-soft); }
+/* hidden 在 flex 容器里会被 display:grid 覆盖，这里显式关掉 */
+.etym-pic[hidden] { display: none; }
 
 /* 喇叭按钮 */
 .speaker {
