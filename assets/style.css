@@ -249,6 +249,13 @@ body {
   transition: transform .12s;
 }
 .icon-btn:active { transform: scale(.92); }
+/* 图标是 SVG 雪碧图里的 <use>，颜色跟着按钮文字色走 */
+.ico-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon-btn { color: var(--ink, #2b3040); }
+.bar-ico { width: 52%; height: 52%; fill: currentColor; }
+.icon-btn .snd-slash { display: none; }
+.icon-btn.off .snd-slash { display: inline; }
+.icon-btn.off .bar-ico use { opacity: .45; }
 
 /* ---------- 首页 ---------- */
 .home-main {
@@ -1292,16 +1299,27 @@ body {
   letter-spacing: -.035em; font-variant-numeric: tabular-nums;
   color: #8A94A4; transition: color .35s;
 }
-/* 七天小点：今天没打卡时全是灰的，不留"虚假进度" */
-.streak-dots { display: flex; gap: clamp(5px,.8vh,7px); }
-.streak-dots i {
-  width: clamp(6px,.9vh,8px); height: clamp(6px,.9vh,8px);
-  border-radius: 50%; background: rgba(0,0,0,.13);
-  transition: background .3s, transform .3s, box-shadow .3s;
+/* 一周七天：亮起来的那天就是打过卡的 */
+.streak-week { display: flex; gap: clamp(3px,.5vh,5px); }
+.streak-week span {
+  width: clamp(18px,2.4vh,22px); height: clamp(18px,2.4vh,22px);
+  border-radius: clamp(5px,.8vh,7px);
+  display: grid; place-items: center;
+  font-size: clamp(10px,1.35vh,12px); font-weight: 700; line-height: 1;
+  color: rgba(0,0,0,.42); background: rgba(255,255,255,.72);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+  transition: background .3s, color .3s, box-shadow .3s, transform .3s;
 }
-.streak-dots i.on {
-  background: #FFB020; transform: scale(1.2);
-  box-shadow: 0 0 7px rgba(255,176,32,.8);
+.streak-week span.on {
+  color: #fff;
+  background-image: linear-gradient(160deg,#FFC24A,#FF9E1C);
+  box-shadow: 0 2px 7px rgba(255,150,20,.5);
+  transform: translateY(-1px);
+}
+/* 今天那一格描个边，让她知道"今天在这儿" */
+.streak-week span.today { box-shadow: inset 0 0 0 1.5px rgba(255,165,25,.85); }
+.streak-week span.today.on {
+  box-shadow: 0 2px 7px rgba(255,150,20,.5), inset 0 0 0 1.5px rgba(255,255,255,.85);
 }
 /* 今天打过卡 */
 .streak.on {
@@ -1343,71 +1361,89 @@ body {
   100% { transform: scale(1); }
 }
 
-/* ---------- 皮肤仓库（首页右侧悬浮牌） ----------
-   换皮肤是这个应用除识字之外最常被翻的东西，所以不给它一个角落图标：
-   直接挂在首页右边缘、垂直居中，做成一块能按下去的立体牌。
-   牌面配色跟着当前主题走，孩子不看字也能认出"这是我现在的皮肤"。 */
-.skin-dock {
+/* ---------- 右侧入口牌（衣柜 / 贴纸 / 字库 / 声音） ----------
+   四个入口共用一套"立体牌"：同圆角语言、同厚度、同按压行程，只是配色和图标不同。
+   衣柜那块最大——换皮肤是她除识字以外最常翻的东西，牌面跟着当前皮肤配色，
+   等于告诉她"这就是我现在穿的衣服"。
+   图标全部用 SVG 画：不同设备的 emoji 字体不一致，有的会直接渲成黑白剪影。 */
+.dock {
   position: absolute; z-index: 6;
-  right: clamp(8px, 1.3vw, 18px);
+  right: clamp(8px, 1.2vw, 16px);
   top: 50%; transform: translateY(-50%);
-  display: flex; flex-direction: column; align-items: center;
+  display: flex; flex-direction: column; align-items: flex-end;
+  gap: clamp(8px, 1.3vh, 13px);
 }
-.skin-btn {
-  position: relative;
-  width: clamp(86px, 13vh, 120px);
-  height: clamp(86px, 13vh, 120px);
-  border: none; cursor: pointer; padding: 0;
-  border-radius: clamp(26px, 3.8vh, 38px);
-  background-color: var(--primary);
-  background-image: linear-gradient(155deg, var(--btn-a, var(--primary)) 0%, var(--btn-b, var(--primary)) 100%);
-  box-shadow: 0 10px 0 -1px var(--primary-dark),
-              0 20px 38px -16px rgba(0,0,0,.6),
-              inset 0 2px 0 rgba(255,255,255,.45);
+.dock-card {
+  position: relative; border: none; cursor: pointer;
+  padding: 0; color: #fff; font-family: inherit;
+  background-image: linear-gradient(155deg, var(--c1) 0%, var(--c2) 100%);
+  box-shadow: 0 var(--rise, 7px) 0 -1px var(--cd),
+              0 18px 32px -16px rgba(0,0,0,.55),
+              inset 0 2px 0 rgba(255,255,255,.38);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(5px,.9vh,9px);
+  gap: clamp(4px,.7vh,7px);
   transition: transform .14s, box-shadow .14s;
   -webkit-tap-highlight-color: transparent;
 }
-.skin-btn:active {
-  transform: translateY(5px);
-  box-shadow: 0 4px 0 -1px var(--primary-dark),
-              0 10px 20px -12px rgba(0,0,0,.5),
-              inset 0 2px 0 rgba(255,255,255,.45);
+.dock-card:active {
+  transform: translateY(var(--rise, 7px));
+  box-shadow: 0 2px 0 -1px var(--cd),
+              0 8px 16px -12px rgba(0,0,0,.5),
+              inset 0 2px 0 rgba(255,255,255,.38);
 }
-.skin-emoji {
-  font-size: clamp(34px, 5.6vh, 50px); line-height: 1;
-  filter: drop-shadow(0 2px 5px rgba(0,0,0,.22));
-  animation: skinFloat 3.6s ease-in-out infinite;
+.dock-ico {
+  width: 50%; height: 50%;
+  fill: currentColor;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.2));
 }
-@keyframes skinFloat {
-  0%,100% { transform: translateY(0) rotate(-3deg); }
-  50%     { transform: translateY(-4px) rotate(3deg); }
+/* 衣柜：最大的一块，配色就是当前皮肤 */
+.dock-skin {
+  --c1: var(--btn-a, var(--primary)); --c2: var(--btn-b, var(--primary));
+  --cd: var(--primary-dark); --rise: 9px;
+  width: clamp(84px, 11.8vh, 108px); height: clamp(84px, 11.8vh, 108px);
+  border-radius: clamp(24px, 3.4vh, 34px);
 }
-.skin-pal { display: flex; gap: 4px; }
-.skin-pal i {
+.dock-skin .dock-ico { width: 46%; height: 46%; }
+.dock-repo, .dock-lib, .dock-snd {
+  --rise: 7px;
+  width: clamp(68px, 9.4vh, 86px); height: clamp(68px, 9.4vh, 86px);
+  border-radius: clamp(20px, 2.9vh, 28px);
+}
+.dock-repo { --c1: #FFA07E; --c2: #FF7BA6; --cd: #D2547B; }
+.dock-lib  { --c1: #86B7FF; --c2: #5C86F2; --cd: #3D63C8; }
+.dock-snd  { --c1: #5FDDC8; --c2: #2CB49F; --cd: #1C8B79; }
+/* 静音：喇叭压暗 + 一道斜线，一眼看出现在是没声音的 */
+.dock-snd .snd-slash { display: none; }
+.dock-snd.off .snd-slash { display: inline; }
+.dock-snd.off .dock-ico use { opacity: .45; }
+
+/* 当前皮肤的三色盘，压在这块牌子底下 */
+.dock-pal { display: flex; gap: 4px; }
+.dock-pal i {
   width: clamp(7px,1vh,9px); height: clamp(7px,1vh,9px);
   border-radius: 50%;
   box-shadow: 0 0 0 1.5px rgba(255,255,255,.85), 0 1px 3px rgba(0,0,0,.18);
 }
-/* 右上角那颗星：一直轻轻闪，用来把视线拽过去 */
-.skin-spark {
-  position: absolute; top: clamp(-14px,-1.6vh,-8px); right: clamp(-12px,-1.4vh,-6px);
-  font-size: clamp(15px,2.2vh,21px); pointer-events: none;
-  filter: drop-shadow(0 2px 5px rgba(0,0,0,.2));
+/* 衣柜右上角那颗星：轻轻闪，把视线先拽到它身上 */
+.dock-spark {
+  position: absolute; top: clamp(-9px,-1.1vh,-6px); right: clamp(-9px,-1.1vh,-6px);
+  width: clamp(15px,2.1vh,20px); height: clamp(15px,2.1vh,20px);
+  pointer-events: none; color: #FFD34A;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,.28));
   animation: sparkTwinkle 2.6s ease-in-out infinite;
 }
+.dock-spark svg { width: 100%; height: 100%; fill: currentColor; }
 @keyframes sparkTwinkle {
-  0%,100% { transform: scale(1) rotate(-8deg); opacity: .9; }
-  50%     { transform: scale(1.28) rotate(10deg); opacity: 1; }
+  0%,100% { transform: scale(1) rotate(-8deg); opacity: .92; }
+  50%     { transform: scale(1.3) rotate(10deg); opacity: 1; }
 }
 
-/* 窄屏（手机）右侧没地方挂牌子，退回顶栏那个 🎨 */
+/* 窄屏（手机）右侧挂不下四块牌子，退回顶栏那排圆钮 */
 @media (max-width: 699px) {
-  .skin-dock { display: none; }
+  .dock { display: none; }
 }
 @media (min-width: 700px) {
-  #btnThemeMini { display: none; }
+  .narrow-only { display: none; }
 }
 
 /* ---------- 出题来源（学新字 / 复习错字） ---------- */
@@ -1440,9 +1476,9 @@ body {
 
 /* 窄屏：火苗和顶栏挤在一起时会顶到进度条，压一压间距 */
 @media (max-width: 560px) {
-  .streak-row { padding: 0 0 4px; gap: 3px; }
+  .streak-row { padding: 0 0 4px; gap: 4px; }
   .streak { padding: 3px 13px 3px 3px; }
   .streak-disc { width: 28px; height: 28px; }
   .streak b { font-size: 20px; }
-  .streak-dots i { width: 5px; height: 5px; }
+  .streak-week span { width: 17px; height: 17px; font-size: 9.5px; }
 }

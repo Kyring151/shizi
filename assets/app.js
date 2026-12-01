@@ -134,6 +134,8 @@ function popStreak(el) {
 }
 
 /** 火苗：今天学过是亮的；昨天也没学，连续天数就断了，显示 0 */
+const WEEK_CN = ['日', '一', '二', '三', '四', '五', '六'];
+
 function renderStreak() {
   const el = document.getElementById('streak');
   if (!el) return;
@@ -144,13 +146,25 @@ function renderStreak() {
   document.getElementById('streakNum').textContent = n;
   el.classList.toggle('on', doneToday);
 
-  // 七天小点：连续天数从右往左亮。今天没打卡就一个都不亮，
-  // 免得出现"数字是 0 但点还亮着"这种自相矛盾的画面。
-  const dots = document.getElementById('streakDots');
-  if (dots) {
-    if (dots.children.length !== 7) dots.innerHTML = '<i></i>'.repeat(7);
-    const lit = doneToday ? Math.min(n, 7) : 0;
-    [...dots.children].forEach((d, i) => d.classList.toggle('on', i >= 7 - lit));
+  // 一周七天：每格写星期几，打过卡的填成金色。
+  // 连续区间是 [last-(n-1), last]。换算成"距今几天"：last 落在第 k 天前，
+  // 那这段区间就是 off ∈ [k, k+n-1]（off 越大越早）。
+  const week = document.getElementById('streakWeek');
+  if (week) {
+    if (week.children.length !== 7) week.innerHTML = '<span></span>'.repeat(7);
+    const idxOfLast = state.streak.last
+      ? [0, 1, 2, 3, 4, 5, 6].find(o => dayShift(-o) === state.streak.last)
+      : undefined;
+    const today = new Date();
+    [...week.children].forEach((cell, i) => {
+      const off = 6 - i;                    // 0 = 今天，6 = 六天前
+      const d = new Date(today); d.setDate(d.getDate() - off);
+      const hit = idxOfLast !== undefined && n > 0
+        && off >= idxOfLast && off <= idxOfLast + (n - 1);
+      cell.textContent = WEEK_CN[d.getDay()];
+      cell.classList.toggle('on', hit);
+      cell.classList.toggle('today', off === 0);
+    });
   }
 
   if (streakPopPending && doneToday) { streakPopPending = false; popStreak(el); }
@@ -238,11 +252,9 @@ function applyTheme(key) {
   paintSkinDock(key);
 }
 
-/** 首页右侧那块皮肤牌：换成当前主题的 emoji + 三色盘 */
+/** 衣柜牌：牌面底色由主题变量自动跟着变，这里只刷新下面那三颗色盘 */
 function paintSkinDock(key) {
   const t = THEMES[key] || {};
-  const emo = document.getElementById('skinEmoji');
-  if (emo) emo.textContent = t.emoji || '🎨';
   const pal = document.getElementById('skinPal');
   if (pal) [...pal.children].forEach((i, n) => { i.style.background = (t.pal || [])[n] || '#fff'; });
 }
@@ -1158,14 +1170,17 @@ function bind() {
   $('doneRepo').onclick = openRepo;
   $('giftClose').onclick = () => $('giftSheet').classList.remove('on');
 
-  // 贴纸本
+  // 贴纸本：顶栏圆钮（窄屏）+ 右侧大牌（宽屏）
   $('repoTopBack').onclick = () => { go('s-home'); renderHome(); };
   $('btnRepo').onclick = openRepo;
+  $('btnRepoDock').onclick = openRepo;
 
   // 字库
   bindLibGrid();
   bindStepper();
-  $('btnLib').onclick = () => { go('s-lib'); renderLib(); };
+  const openLib = () => { go('s-lib'); renderLib(); };
+  $('btnLib').onclick = openLib;
+  $('btnLibDock').onclick = openLib;
   $('libBack').onclick = () => { libMarkMode = false; $('libMark').classList.remove('on'); go('s-home'); renderHome(); };
   $('libMark').onclick = () => {
     libMarkMode = !libMarkMode;
@@ -1185,10 +1200,14 @@ function bind() {
   $('btnTheme').onclick = openTheme;
   $('btnThemeMini').onclick = openTheme;
   $('themeClose').onclick = () => $('themeSheet').classList.remove('on');
-  $('btnSound').onclick = () => {
+  // 静音状态要同时反映到顶栏圆钮和右侧大牌（斜线 + 压暗，见 css）
+  const toggleSound = () => {
     audio.muted = !audio.muted;
-    $('btnSound').textContent = audio.muted ? '🔇' : '🔊';
+    $('btnSound').classList.toggle('off', audio.muted);
+    $('btnSoundDock').classList.toggle('off', audio.muted);
   };
+  $('btnSound').onclick = toggleSound;
+  $('btnSoundDock').onclick = toggleSound;
 
   // 面板：除了直接绑定，再用委托兜一层。
   // 手机上点不动有两个原因——按钮被挤出屏幕，以及绑定没跑到。
@@ -1216,8 +1235,9 @@ function bind() {
   });
 
   // 自检：这几个按钮是主流程的命门，任何一个没绑上都说明 bind() 中途断了。
-  [['btnStart', '开始'], ['btnRepo', '贴纸本'], ['btnLib', '字库'], ['btnTheme', '皮肤'],
-   ['btnThemeMini', '皮肤(窄屏)'], ['writeNext', '写好了'], ['findSpeak', '找字喇叭']]
+  [['btnStart', '开始'], ['btnRepo', '贴纸本'], ['btnLib', '字库'], ['btnTheme', '衣柜'],
+   ['btnThemeMini', '衣柜(窄屏)'], ['btnRepoDock', '贴纸(右侧)'], ['btnLibDock', '字库(右侧)'],
+   ['btnSoundDock', '声音(右侧)'], ['writeNext', '写好了'], ['findSpeak', '找字喇叭']]
     .forEach(([id, label]) => {
     const el = $(id);
     if (!el) window.__errors.push(`缺少元素 ${id}`);
