@@ -1398,23 +1398,19 @@ body {
 }
 /* 线性图标：fill 关掉、描边 2px 圆头，四个图标笔形一致 */
 .dock-ico {
-  width: 52%; height: 52%;
+  width: 46%; height: 46%;
   fill: none; stroke: currentColor; stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round;
 }
-/* 衣柜：最大的一块，平铺的粉；图标再大一档 */
-.dock-skin {
-  --rise: 9px;
-  width: clamp(84px, 11.8vh, 108px); height: clamp(84px, 11.8vh, 108px);
-  border-radius: clamp(24px, 3.4vh, 34px);
-  --c1: #FFE7F1; --c2: #FFC7DD; --ico: #F2557F; --cd: #F0A8C2;
+/* 四块牌子统一规格：同样大小、同样圆角、同样厚度。
+   之前衣柜比其他三块大一号，连图标百分比也更大，看起来就是"图标不一样大"，
+   现在全部都按同一把尺子来。 */
+.dock-skin, .dock-repo, .dock-lib, .dock-snd {
+  --rise: 8px;
+  width: clamp(74px, 10.6vh, 96px); height: clamp(74px, 10.6vh, 96px);
+  border-radius: clamp(22px, 3vh, 30px);
 }
-.dock-skin .dock-ico { width: 60%; height: 60%; }
-.dock-repo, .dock-lib, .dock-snd {
-  --rise: 7px;
-  width: clamp(68px, 9.4vh, 86px); height: clamp(68px, 9.4vh, 86px);
-  border-radius: clamp(20px, 2.9vh, 28px);
-}
+.dock-skin { --c1: #FFE7F1; --c2: #FFC7DD; --ico: #F2557F; --cd: #F0A8C2; }
 .dock-repo { --c1: #FFEFDD; --c2: #FFD3AC; --ico: #E8822C; --cd: #EFC49C; }
 .dock-lib  { --c1: #EAF2FF; --c2: #CBDEFF; --ico: #4A7ADF; --cd: #AEC6F2; }
 .dock-snd  { --c1: #E1F6EF; --c2: #BEE7DA; --ico: #219C83; --cd: #96CFC1; }
