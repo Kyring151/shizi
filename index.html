@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div id="stage"></div>
+<div id="stage"><div class="wall" aria-hidden="true"></div></div>
 
 <div id="app">
 
@@ -222,6 +222,11 @@
     <div class="sheet-title">主题皮肤</div>
     <div class="sheet-sub">按她最近迷的动画换一套。配色取自对应作品，不画角色。</div>
     <div class="theme-grid" id="themeGrid"></div>
+    <!-- 壁纸 / 纯色：壁纸更好看，但万一觉得花，一键退回原来的纯色背景 -->
+    <div class="wall-toggle" id="wallToggle">
+      <button class="wall-opt" data-m="wall">壁纸</button>
+      <button class="wall-opt" data-m="flat">纯色</button>
+    </div>
     <button class="btn-main sheet-close" id="themeClose"><span>好了</span></button>
   </div>
 </div>

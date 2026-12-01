@@ -60,6 +60,7 @@ let state = {
   stickers: [],       // 已解锁贴纸 id
   theme: 'ice',
   daily: 3,
+  wall: 'wall',       // 'wall' 有壁纸，'flat' 回到纯色+纹样那一版
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -89,6 +90,7 @@ if (state.charIds !== CHARS.length) {
 }
 state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily || 3));
 if (!Array.isArray(state.stickers)) state.stickers = [];
+if (state.wall !== 'flat') state.wall = 'wall';
 
 function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -168,7 +170,17 @@ function applyTheme(key) {
   save();
   buildDecor();
   mountStickers(key);
+  applyWall();
   document.getElementById('avatar').textContent = (THEMES[key] || {}).cast || '🐰';
+}
+
+/** 壁纸开关。关掉就完全回到纯色 + 纹样那一版，不改任何其它样式。 */
+function applyWall() {
+  const on = state.wall !== 'flat';
+  document.body.classList.toggle('wall-on', on);
+  document.querySelectorAll('.wall-opt').forEach(b => {
+    b.classList.toggle('on', (b.dataset.m === 'wall') === on);
+  });
 }
 
 /** 装饰贴纸挂载。素材不够时逐级降级到 emoji，界面不会开天窗。 */
@@ -1018,6 +1030,14 @@ function bind() {
   // 贴纸本
   $('repoTopBack').onclick = () => { go('s-home'); renderHome(); };
   $('btnRepo').onclick = openRepo;
+
+  // 壁纸 / 纯色
+  $('wallToggle').onclick = e => {
+    const b = e.target.closest('.wall-opt');
+    if (!b) return;
+    state.wall = b.dataset.m === 'flat' ? 'flat' : 'wall';
+    save(); applyWall();
+  };
 
   // 字库
   bindLibGrid();

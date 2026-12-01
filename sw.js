@@ -8,7 +8,7 @@
  *   3. 页面导航：network-first，断网回退缓存
  *      —— 这样你更新了内容，她刷新就能拿到新版
  */
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CORE_CACHE = `core-${VERSION}`;
 const AUDIO_CACHE = `audio-${VERSION}`;
 const ART_CACHE = `art-${VERSION}`;
@@ -24,6 +24,15 @@ const CORE = [
   './assets/app.js',
   './assets/data.js',
   './assets/art-data.js',
+  './assets/walls/ice.jpg',
+  './assets/walls/sea.jpg',
+  './assets/walls/zoo.jpg',
+  './assets/walls/minion.jpg',
+  './assets/walls/pastel.jpg',
+  './assets/walls/pony.jpg',
+  './assets/walls/pop.jpg',
+  './assets/walls/chick.jpg',
+  './assets/walls/ultra.jpg',
   './manifest.webmanifest',
   './icons/icon-180.png',
   './icons/icon-192.png',
@@ -106,7 +115,7 @@ self.addEventListener('fetch', e => {
   // ---- 其它静态资源：network-first，断网回退缓存 ----
   // 之前是 cache-first，结果是：改了 app.js 部署上去，手机上永远还是旧代码，
   // 界面看着像"点不动"。这个项目会频繁改，宁可多等一次网络。
-  if (url.pathname.match(/\.(css|js|png|svg|webmanifest)$/)) {
+  if (url.pathname.match(/\.(css|js|png|jpg|jpeg|webp|svg|webmanifest)$/)) {
     e.respondWith((async () => {
       const cache = await caches.open(CORE_CACHE);
       try {

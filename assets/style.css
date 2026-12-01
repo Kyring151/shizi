@@ -26,7 +26,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.85);
-  --pat: url("patterns/ice.svg");  --pat-size: 138px;
+  --pat: url("patterns/ice.svg");  --wall: url("walls/ice.jpg");  --pat-size: 138px;
   --btn-a: #74C2EA;  --btn-b: #4A96C8;
   --hero-tint: linear-gradient(168deg, rgba(212,239,255,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(224,243,255,.8) 0%, rgba(255,255,255,0) 72%);
@@ -42,7 +42,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2814F;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/sea.svg");  --pat-size: 132px;
+  --pat: url("patterns/sea.svg");  --wall: url("walls/sea.jpg");  --pat-size: 132px;
   --btn-a: #4FD0C8;  --btn-b: #31A9A3;
   --hero-tint: linear-gradient(168deg, rgba(255,244,175,.9) 0%, rgba(255,255,255,0) 58%);
   --opt-tint: linear-gradient(170deg, rgba(255,246,196,.8) 0%, rgba(255,255,255,0) 72%);
@@ -58,7 +58,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #E46B6B;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/zoo.svg");  --pat-size: 126px;
+  --pat: url("patterns/zoo.svg");  --wall: url("walls/zoo.jpg");  --pat-size: 126px;
   --btn-a: #F09A50;  --btn-b: #D2732B;
   --hero-tint: linear-gradient(168deg, rgba(255,232,203,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(255,237,213,.85) 0%, rgba(255,255,255,0) 72%);
@@ -74,7 +74,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #EF7B4E;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/minion.svg");  --pat-size: 128px;
+  --pat: url("patterns/minion.svg");  --wall: url("walls/minion.jpg");  --pat-size: 128px;
   --btn-a: #4C6DAB;  --btn-b: #2E4780;
   --hero-tint: linear-gradient(168deg, rgba(255,244,176,.92) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(236,243,255,.85) 0%, rgba(255,255,255,0) 72%);
@@ -90,7 +90,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.92);
-  --pat: url("patterns/pastel.svg");  --pat-size: 130px;
+  --pat: url("patterns/pastel.svg");  --wall: url("walls/pastel.jpg");  --pat-size: 130px;
   --btn-a: #FA95B0;  --btn-b: #DC6E8C;
   --hero-tint: linear-gradient(168deg, rgba(255,236,244,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(255,240,247,.85) 0%, rgba(255,255,255,0) 72%);
@@ -106,7 +106,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.92);
-  --pat: url("patterns/pony.svg");  --pat-size: 132px;
+  --pat: url("patterns/pony.svg");  --wall: url("walls/pony.jpg");  --pat-size: 132px;
   --btn-a: #A877E4;  --btn-b: #7F4FC2;
   --hero-tint: linear-gradient(168deg, rgba(240,228,255,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(246,238,255,.85) 0%, rgba(255,255,255,0) 72%);
@@ -122,7 +122,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #EF8A62;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/pop.svg");  --pat-size: 124px;
+  --pat: url("patterns/pop.svg");  --wall: url("walls/pop.jpg");  --pat-size: 124px;
   --btn-a: #F08E9F;  --btn-b: #D2667B;
   --hero-tint: linear-gradient(168deg, rgba(255,235,220,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(255,242,232,.85) 0%, rgba(255,255,255,0) 72%);
@@ -138,7 +138,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2903F;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/chick.svg");  --pat-size: 130px;
+  --pat: url("patterns/chick.svg");  --wall: url("walls/chick.jpg");  --pat-size: 130px;
   --btn-a: #7FC74A;  --btn-b: #5C9B2E;
   --hero-tint: linear-gradient(168deg, rgba(233,249,214,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(240,251,226,.85) 0%, rgba(255,255,255,0) 72%);
@@ -154,7 +154,7 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #E2603F;
   --shine: rgba(255,255,255,.9);
-  --pat: url("patterns/ultra.svg");  --pat-size: 134px;
+  --pat: url("patterns/ultra.svg");  --wall: url("walls/ultra.jpg");  --pat-size: 134px;
   --btn-a: #3C70BC;  --btn-b: #21497F;
   --hero-tint: linear-gradient(168deg, rgba(220,232,250,.95) 0%, rgba(255,255,255,0) 56%);
   --opt-tint: linear-gradient(170deg, rgba(230,238,252,.85) 0%, rgba(255,255,255,0) 72%);
@@ -192,6 +192,38 @@ body {
   transition: background .5s;
   z-index: 0;
 }
+
+/* ---------- 壁纸层 ----------
+   每套主题一张 1280×793 的横屏背景（生成的，不是抓的），模糊和亮度归一已经
+   写进图片里了，这里只叠一层很淡的白，保证正文和标题的对比度。
+   退档：body 上没有 .wall-on 时 opacity 归零，回到纯色 + 纹样那一版。 */
+.wall {
+  position: absolute; inset: -4%;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,.14) 52%, rgba(255,255,255,.34) 100%),
+    var(--wall, none);
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  opacity: 0; transition: opacity .55s ease;
+  z-index: 0; pointer-events: none;
+}
+body.wall-on .wall { opacity: 1; }
+/* 壁纸模式下关掉漂浮光点：白点在实景上是灰斑，会显脏 */
+body.wall-on .float-deco { display: none; }
+
+/* 壁纸 / 纯色切换按钮 */
+.wall-toggle { display: flex; gap: 10px; margin: 2px 0 16px; }
+.wall-opt {
+  flex: 1; border: none; cursor: pointer; font-family: inherit;
+  font-weight: 700; font-size: clamp(13px,1.8vh,15px);
+  padding: clamp(10px,1.6vh,13px) 0; border-radius: clamp(12px,1.6vh,15px);
+  background: rgba(0,0,0,.055); color: var(--ink-soft);
+  transition: background .18s, color .18s, transform .12s;
+}
+.wall-opt:active { transform: scale(.97); }
+.wall-opt.on { background: var(--primary); color: #fff;
+  box-shadow: 0 5px 14px -5px rgba(0,0,0,.35); }
 
 /* 漂浮装饰点：让孩子觉得界面"活着" */
 .float-deco { position: fixed; border-radius: 50%; pointer-events: none; z-index: 1;
@@ -633,6 +665,8 @@ body {
   position: fixed; inset: 0; z-index: 100;
   background: rgba(20,20,30,.42); backdrop-filter: blur(6px);
   display: none; align-items: center; justify-content: center;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: max(16px, 3vh) 0;
 }
 .sheet.on { display: flex; }
 .sheet-panel {
@@ -640,6 +674,10 @@ body {
   padding: clamp(24px,3.6vh,36px); max-width: 620px; width: 90%;
   box-shadow: 0 30px 80px -20px rgba(0,0,0,.35);
   animation: popIn .3s cubic-bezier(.34,1.4,.64,1) both;
+  /* 9 个主题 + 壁纸开关 + 按钮在矮屏上会超出一屏，自己不滚就会被切掉底部 */
+  max-height: calc(100dvh - max(32px, 6vh));
+  overflow-y: auto;
+  margin: auto;
 }
 .sheet-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
 .sheet-sub { font-size: 13px; color: var(--ink-soft); margin-bottom: 20px; }
@@ -655,6 +693,8 @@ body {
 .theme-swatch i { flex: 1; }
 .theme-name { font-size: 12.5px; font-weight: 600; text-align: center; }
 .sheet-close { margin-top: 20px; width: 100%; }
+/* 面板内容超出时按钮吸在底部，不然矮屏上永远差一截 */
+.sheet-panel > .sheet-close { position: sticky; bottom: 0; }
 
 /* ==========================================================================
    贴纸层
@@ -1213,4 +1253,18 @@ body {
     padding: 6px 9px; border-radius: 12px; }
   .find-punc { font-size: min(calc(86vw / var(--chars, 6) * 0.52), 5vh, 34px); }
   .repo-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+}
+
+/* 矮屏（手机竖屏）收紧主题面板，9 个主题 + 开关 + 按钮尽量不用滚 */
+@media (max-height: 900px) and (max-width: 700px) {
+  .sheet-panel { padding: 18px 20px; }
+  /* 手机竖屏 9 个主题排 2 列要 5 行，底部按钮会被挤出去；矮屏改 3 列 */
+  .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sheet-sub { margin-bottom: 12px; }
+  .theme-grid { gap: 8px; }
+  .theme-item { padding: 9px 8px; gap: 6px; border-radius: 13px; }
+  .theme-swatch { height: 32px; }
+  .theme-name { font-size: 11.5px; }
+  .wall-toggle { margin: 10px 0 12px; }
+  .sheet-close { margin-top: 12px; }
 }
