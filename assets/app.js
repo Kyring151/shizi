@@ -304,6 +304,7 @@ function renderStrip() {
     im.draggable = false;
     im.decoding = 'async';
     im.onerror = () => { im.remove(); d.classList.add('broken'); };
+    im.onload = () => d.classList.add('ready');
     d.appendChild(im);
     row.appendChild(d);
   });
