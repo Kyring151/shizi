@@ -24,6 +24,9 @@ const THEMES = {
   minion: { name: '小黄人',        emoji: '🍌', cast: '👀', pal: ['#FFE14D', '#3D5A98', '#FFC93C'] },
   pastel: { name: '三丽鸥',        emoji: '🎀', cast: '🐱', pal: ['#F0819F', '#FFDDEB', '#7ECFE6'] },
   pony:   { name: '小马宝莉',      emoji: '🦄', cast: '🌈', pal: ['#9463D4', '#FFA6D2', '#E6D5FF'] },
+  pop:    { name: '泡泡玛特',      emoji: '🧸', cast: '🎁', pal: ['#E27A8E', '#FFE4CE', '#F0B54E'] },
+  chick:  { name: '萌鸡小队',      emoji: '🐤', cast: '🐥', pal: ['#6FB43C', '#D8F2BE', '#FFC53D'] },
+  ultra:  { name: '奥特曼',        emoji: '⚡', cast: '🤖', pal: ['#2F5FA8', '#CFDCF2', '#E24B4B'] },
 };
 
 const ART_BASE = 'assets/art/';
@@ -275,37 +278,99 @@ function renderHome() {
   renderStrip();
 }
 
-/** 首页贴纸条：显示最近解锁的几张 + 还没解锁的剪影，让"我攒了东西"每天可见 */
+/** 首页贴纸条：已拿到的全部排出来（新的在前），后面接几个空位。
+ *  贴纸多了就横着滑，滑到哪看到哪——她攒满一屏的时候会自己来回翻。 */
 function renderStrip() {
   const row = document.getElementById('stickerRow');
   row.innerHTML = '';
 
   const owned = state.stickers.map(id => STICKER_BY_ID[id]).filter(Boolean);
-  const next = Math.max(0, (Math.floor(state.learnedTotal / PER_STICKER) + 1) * PER_STICKER - state.learnedTotal);
+  const left = PER_STICKER - (state.learnedTotal % PER_STICKER || 0) || PER_STICKER;
   document.getElementById('stripSub').textContent = owned.length
-    ? `已集 ${owned.length} / ${STICKERS.length} 张 · 再学 ${next} 个字多一张`
+    ? `已集 ${owned.length} / ${STICKERS.length} 张 · 再学 ${left} 个字多一张`
     : `每学会 ${PER_STICKER} 个字，掉一张贴纸`;
 
-  // 先摆最新拿到的（倒序），不够再补空位
-  const show = Math.min(8, Math.max(5, STICKERS.length ? 8 : 5));
-  const recent = owned.slice(-show).reverse();
-  recent.forEach(s => {
+  // 最新的排在前面。最多铺 30 张——100 张全铺出来是 15MB 图，iPad 上滑起来会卡。
+  // 不挂 loading="lazy"：横向滚动容器里它经常不触发，卡片就空着（之前那格空白就是这原因）。
+  const MAX_SHOWN = 30;
+  const newest = owned.slice().reverse();
+  const shown = newest.slice(0, MAX_SHOWN);
+  shown.forEach(s => {
     const d = document.createElement('div');
     d.className = 'stick-card r-' + s.r;
-    d.innerHTML = `<img src="${stickerUrl(s)}" alt="" draggable="false">`;
+    const im = document.createElement('img');
+    im.src = stickerUrl(s);
+    im.alt = '';
+    im.draggable = false;
+    im.decoding = 'async';
+    im.onerror = () => { im.remove(); d.classList.add('broken'); };
+    d.appendChild(im);
     row.appendChild(d);
   });
-  for (let i = recent.length; i < show; i++) {
+
+  if (newest.length > shown.length) {
     const d = document.createElement('div');
     d.className = 'stick-card empty';
-    d.textContent = '?';
+    d.textContent = `+${newest.length - shown.length}`;
     row.appendChild(d);
+  } else {
+    // 空位不必铺满：有货就只留 4 个，让她一眼看到"后面还有"
+    const ghost = owned.length ? 4 : 6;
+    for (let i = 0; i < ghost; i++) {
+      const d = document.createElement('div');
+      d.className = 'stick-card empty';
+      d.textContent = '?';
+      row.appendChild(d);
+    }
   }
 
+  row.scrollLeft = 0;
+  bindStripDrag();
+  requestAnimationFrame(() => updateStripEdge());
   document.getElementById('stickerStrip').onclick = openRepo;
 }
 
-/** 点一下 ±1，按住不动就连续加减。家长想从 3 调到 30，点 27 次会烦。 */
+/** 右边还有货就加渐隐，滑到底就去掉，让"能滑"这件事自己显形 */
+function updateStripEdge() {
+  const row = document.getElementById('stickerRow');
+  if (!row) return;
+  const more = row.scrollWidth - row.scrollLeft - row.clientWidth > 6;
+  row.classList.toggle('more', more);
+}
+
+/** 桌面端用鼠标也能拖。触屏走原生滚动，不拦。
+ *  拖完松手会补一个 click，得吞掉，否则一拖就跳进贴纸本。 */
+function bindStripDrag() {
+  const row = document.getElementById('stickerRow');
+  if (row.dataset.dragBound) return;
+  row.dataset.dragBound = '1';
+  let down = false, startX = 0, startLeft = 0, moved = 0;
+
+  row.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    down = true; moved = 0;
+    startX = e.clientX; startLeft = row.scrollLeft;
+  });
+  row.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 6) { moved = Math.abs(dx); row.classList.add('dragging'); }
+    row.scrollLeft = startLeft - dx;
+  });
+  const end = () => { down = false; row.classList.remove('dragging'); };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => row.addEventListener(ev, end));
+
+  row.addEventListener('scroll', () => { requestAnimationFrame(updateStripEdge); }, { passive: true });
+  window.addEventListener('resize', () => { requestAnimationFrame(updateStripEdge); });
+
+  row.addEventListener('click', e => {
+    if (moved > 8) { e.stopPropagation(); e.preventDefault(); moved = 0; }
+  }, true);
+}
+
+/** 点一下 ±1，按住不动就连续加减。家长想从 3 调到 30，点 27 次会烦。
+ *  单击只走这一条路——之前 bind() 里还另绑了一个 onclick，一次点击触发两次，
+ *  点 + 会一次跳两个数。 */
 function bindStepper() {
   const step = d => {
     const v = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily + d));
@@ -319,12 +384,17 @@ function bindStepper() {
     if (!el) return;
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
+      e.stopPropagation();          // 别让它冒泡到 hero，加数字不该开始学习
+      stop();
       step(d);
-      delay = setTimeout(() => { repeat = setInterval(() => step(d), 80); }, 480);
+      delay = setTimeout(() => { repeat = setInterval(() => step(d), 90); }, 480);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
       el.addEventListener(ev, stop));
   });
+  // 手指在按钮外松开时收不到 pointerup，兜一层，避免一直跳
+  window.addEventListener('pointerup', stop);
+  window.addEventListener('blur', stop);
 }
 
 /* ---------- 学习会话 ---------- */
@@ -909,14 +979,8 @@ function bind() {
     if (e.target.id !== 'btnStart' && !e.target.closest('#btnStart') && !e.target.closest('#dailyCtl')) startSession();
   };
 
-  $('dailyMinus').onclick = e => {
-    e.stopPropagation();
-    state.daily = Math.max(DAILY_MIN, state.daily - 1); save(); renderHome();
-  };
-  $('dailyPlus').onclick = e => {
-    e.stopPropagation();
-    state.daily = Math.min(DAILY_MAX, state.daily + 1); save(); renderHome();
-  };
+  // 注意：这里不要再给 ± 绑 onclick。bindStepper() 已经用 pointerdown 处理了单击和长按连加，
+  // 两边同时绑的话一次点击会走两遍，点一下跳两个数。
 
   // 第 1 步
   $('teachBack').onclick = () => { go('s-home'); renderHome(); };

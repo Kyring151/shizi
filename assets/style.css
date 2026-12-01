@@ -8,8 +8,13 @@
    设计原则：大字、大圆角、大按钮、单一主色、无文字按钮
    ========================================================================== */
 
-/* ---------- 主题皮肤 ---------- */
-/* 每个主题提取对应 IP 的配色气质，不用角色形象本身 */
+/* ---------- 主题皮肤 ----------
+   每个主题不只是换色，是一整套：
+   主色 / 卡片底色 / 按钮渐变 / 首页卡片罩色 / 背景纹样 / 地面色。
+   纹样是 assets/patterns/*.svg 的 132×132 无缝小图，描边透明度 0.15-0.25，
+   平铺在渐变之上，远看是纸的质感，近看才认得出是雪花/爪印/气泡。
+   --btn-a/--btn-b 不写就用 primary，方便新加主题只给最小集。
+*/
 :root,
 [data-theme="ice"] {          /* 冰雪奇缘：冰蓝 + 雪白 + 淡紫 */
   --bg-1: #D9EEFB;  --bg-2: #F6FCFF;
@@ -21,20 +26,30 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.85);
+  --pat: url("patterns/ice.svg");  --pat-size: 138px;
+  --btn-a: #74C2EA;  --btn-b: #4A96C8;
+  --hero-tint: linear-gradient(168deg, rgba(212,239,255,.95) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(224,243,255,.8) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(255,255,255,.72), rgba(255,255,255,0) 32%);
 }
 [data-theme="sea"] {          /* 海绵宝宝：明黄 + 海蓝 */
-  --bg-1: #FFE873;  --bg-2: #9FE3E4;
+  --bg-1: #FFE873;  --bg-2: #A6E6E7;
   --primary: #3FBEB8;  --primary-dark: #2A9691;
   --accent: #FF9F4A;   --accent-dark: #DE7F2C;
   --card: #FFFFFF;
-  --ink: #24403E;   --ink-soft: #5E817E;
-  --deco-1: #FFF0A8;  --deco-2: #B8EDEE;
+  --ink: #1F3D3B;   --ink-soft: #547A77;
+  --deco-1: #FFF3AE;  --deco-2: #B8EDEE;
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2814F;
   --shine: rgba(255,255,255,.9);
+  --pat: url("patterns/sea.svg");  --pat-size: 132px;
+  --btn-a: #4FD0C8;  --btn-b: #31A9A3;
+  --hero-tint: linear-gradient(168deg, rgba(255,244,175,.9) 0%, rgba(255,255,255,0) 58%);
+  --opt-tint: linear-gradient(170deg, rgba(255,246,196,.8) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(255,224,120,.62), rgba(255,255,255,0) 30%);
 }
 [data-theme="zoo"] {          /* 疯狂动物城：暖橙 + 草原绿 */
-  --bg-1: #FFD9A8;  --bg-2: #FFF3E2;
+  --bg-1: #FFD9A8;  --bg-2: #FFF5E6;
   --primary: #E8863C;  --primary-dark: #C0651F;
   --accent: #4FA88B;   --accent-dark: #37836B;
   --card: #FFFFFF;
@@ -43,20 +58,30 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #E46B6B;
   --shine: rgba(255,255,255,.9);
+  --pat: url("patterns/zoo.svg");  --pat-size: 126px;
+  --btn-a: #F09A50;  --btn-b: #D2732B;
+  --hero-tint: linear-gradient(168deg, rgba(255,232,203,.95) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(255,237,213,.85) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(150,196,158,.42), rgba(255,255,255,0) 30%);
 }
 [data-theme="minion"] {       /* 小黄人：香蕉黄 + 牛仔蓝 */
-  --bg-1: #FFE14D;  --bg-2: #FFF8D0;
+  --bg-1: #FFE14D;  --bg-2: #FFFBDF;
   --primary: #3D5A98;  --primary-dark: #2A4275;
   --accent: #FFC93C;   --accent-dark: #E0A802;
   --card: #FFFFFF;
-  --ink: #28303F;   --ink-soft: #66738A;
-  --deco-1: #FFF0A0;  --deco-2: #B9C7E8;
+  --ink: #232B3A;   --ink-soft: #616F86;
+  --deco-1: #FFF0A0;  --deco-2: #C3D0ED;
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #EF7B4E;
   --shine: rgba(255,255,255,.9);
+  --pat: url("patterns/minion.svg");  --pat-size: 128px;
+  --btn-a: #4C6DAB;  --btn-b: #2E4780;
+  --hero-tint: linear-gradient(168deg, rgba(255,244,176,.92) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(236,243,255,.85) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(255,208,60,.5), rgba(255,255,255,0) 28%);
 }
-[data-theme="pastel"] {       /* 三丽鸥 / 泡泡玛特：奶粉 + 薄荷 + 鹅黄 */
-  --bg-1: #FFDDEB;  --bg-2: #FFF8FB;
+[data-theme="pastel"] {       /* 三丽鸥：奶粉 + 薄荷 + 鹅黄 */
+  --bg-1: #FFDDEB;  --bg-2: #FFF9FC;
   --primary: #F0819F;  --primary-dark: #CE5F7D;
   --accent: #7ECFE6;   --accent-dark: #58AEC6;
   --card: #FFFFFF;
@@ -65,9 +90,14 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.92);
+  --pat: url("patterns/pastel.svg");  --pat-size: 130px;
+  --btn-a: #FA95B0;  --btn-b: #DC6E8C;
+  --hero-tint: linear-gradient(168deg, rgba(255,236,244,.95) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(255,240,247,.85) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(255,213,231,.7), rgba(255,255,255,0) 30%);
 }
 [data-theme="pony"] {         /* 小马宝莉：紫 + 粉彩虹 */
-  --bg-1: #E6D5FF;  --bg-2: #FBF4FF;
+  --bg-1: #E6D5FF;  --bg-2: #FBF6FF;
   --primary: #9463D4;  --primary-dark: #7445B4;
   --accent: #FFA6D2;   --accent-dark: #E07FAE;
   --card: #FFFFFF;
@@ -76,11 +106,65 @@
   --ok: #4CC38A;  --ok-dark: #37A070;
   --no: #F2A65A;
   --shine: rgba(255,255,255,.92);
+  --pat: url("patterns/pony.svg");  --pat-size: 132px;
+  --btn-a: #A877E4;  --btn-b: #7F4FC2;
+  --hero-tint: linear-gradient(168deg, rgba(240,228,255,.95) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(246,238,255,.85) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(230,208,255,.72), rgba(255,255,255,0) 30%);
+}
+[data-theme="pop"] {          /* 泡泡玛特：奶油杏 + 玫瑰金 */
+  --bg-1: #FFE4CE;  --bg-2: #FFFBF6;
+  --primary: #E27A8E;  --primary-dark: #C25A6D;
+  --accent: #F0B54E;   --accent-dark: #CE9430;
+  --card: #FFFFFF;
+  --ink: #4A3033;   --ink-soft: #93736F;
+  --deco-1: #FFE0C9;  --deco-2: #F7DCE6;
+  --ok: #4CC38A;  --ok-dark: #37A070;
+  --no: #EF8A62;
+  --shine: rgba(255,255,255,.9);
+  --pat: url("patterns/pop.svg");  --pat-size: 124px;
+  --btn-a: #F08E9F;  --btn-b: #D2667B;
+  --hero-tint: linear-gradient(168deg, rgba(255,235,220,.95) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(255,242,232,.85) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(255,222,200,.72), rgba(255,255,255,0) 30%);
+}
+[data-theme="chick"] {        /* 萌鸡小队：草绿 + 蜜黄 */
+  --bg-1: #D8F2BE;  --bg-2: #FCFEF4;
+  --primary: #6FB43C;  --primary-dark: #538E28;
+  --accent: #FFC53D;   --accent-dark: #DB9E12;
+  --card: #FFFFFF;
+  --ink: #2E3D22;   --ink-soft: #6D7F5E;
+  --deco-1: #E7F8D2;  --deco-2: #FFF0BB;
+  --ok: #4CC38A;  --ok-dark: #37A070;
+  --no: #F2903F;
+  --shine: rgba(255,255,255,.9);
+  --pat: url("patterns/chick.svg");  --pat-size: 130px;
+  --btn-a: #7FC74A;  --btn-b: #5C9B2E;
+  --hero-tint: linear-gradient(168deg, rgba(233,249,214,.95) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(240,251,226,.85) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(206,238,170,.7), rgba(255,255,255,0) 30%);
+}
+[data-theme="ultra"] {        /* 奥特曼：深蓝 + 银 + 警示红 */
+  --bg-1: #CFDCF2;  --bg-2: #F4F8FF;
+  --primary: #2F5FA8;  --primary-dark: #1F447D;
+  --accent: #E24B4B;   --accent-dark: #BC3232;
+  --card: #FFFFFF;
+  --ink: #1B2D48;   --ink-soft: #61758F;
+  --deco-1: #DCE6F8;  --deco-2: #F2D8D8;
+  --ok: #4CC38A;  --ok-dark: #37A070;
+  --no: #E2603F;
+  --shine: rgba(255,255,255,.9);
+  --pat: url("patterns/ultra.svg");  --pat-size: 134px;
+  --btn-a: #3C70BC;  --btn-b: #21497F;
+  --hero-tint: linear-gradient(168deg, rgba(220,232,250,.95) 0%, rgba(255,255,255,0) 56%);
+  --opt-tint: linear-gradient(170deg, rgba(230,238,252,.85) 0%, rgba(255,255,255,0) 72%);
+  --ground: linear-gradient(to top, rgba(190,208,238,.55), rgba(255,255,255,0) 30%);
 }
 
-/* ---------- 基础 ---------- */
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; margin: 0; overflow: hidden; }
+/* 新主题的过渡：切换时整体色调柔和过渡，不要闪一下 */
+#stage, .hero, .opt { transition: background-color .45s, background-image .45s, background .45s; }
+
+body { height: 100%; margin: 0; overflow: hidden; }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
@@ -92,13 +176,19 @@ body {
   transition: background .5s;
 }
 
-/* 背景：柔和双色 + 两个大光斑，避免廉价全屏渐变 */
+/* 背景：纹样薄薄铺一层 + 两个大光斑 + 底部地面色，避免廉价全屏渐变。
+   分层的顺序就是绘制顺序，纹样在最上面；透明度写在 SVG 里，所以不会糊住内容。 */
 #stage {
   position: fixed; inset: 0;
-  background:
-    radial-gradient(circle at 18% 8%,  var(--deco-1) 0%, transparent 46%),
+  background-image:
+    var(--pat, none),
+    radial-gradient(circle at 18% 6%,  var(--deco-1) 0%, transparent 46%),
     radial-gradient(circle at 88% 92%, var(--deco-2) 0%, transparent 44%),
+    var(--ground, none),
     linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 62%);
+  background-size: var(--pat-size, 132px) var(--pat-size, 132px), auto, auto, auto, auto;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-position: 0 0, center, center, center, center;
   transition: background .5s;
   z-index: 0;
 }
@@ -168,7 +258,8 @@ body {
 }
 
 .hero {
-  background: var(--card);
+  background-color: var(--card);
+  background-image: var(--hero-tint, none);
   border-radius: clamp(28px,4vh,44px);
   padding: clamp(26px,4.2vh,44px) clamp(34px,4.6vw,64px);
   box-shadow: 0 18px 50px -12px rgba(0,0,0,.14), 0 4px 12px rgba(0,0,0,.04);
@@ -209,7 +300,8 @@ body {
 /* 主按钮：3D 按压（Duolingo 式） */
 .btn-main {
   border: none; cursor: pointer; font-family: inherit;
-  background: var(--primary);
+  background-color: var(--primary);
+  background-image: linear-gradient(166deg, var(--btn-a, var(--primary)) 0%, var(--btn-b, var(--primary)) 100%);
   color: #fff; font-weight: 700;
   font-size: clamp(19px,2.9vh,26px);
   padding: clamp(15px,2.4vh,22px) clamp(42px,5vw,64px);
@@ -237,20 +329,53 @@ body {
 .shelf-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; padding-left: 4px; }
 .shelf-title { font-size: clamp(14px,2vh,17px); font-weight: 700; }
 .shelf-sub { font-size: clamp(11px,1.6vh,13px); color: var(--ink-soft); }
-.shelf-row { display: flex; gap: clamp(10px,1.6vw,18px); overflow-x: auto; padding: 3px 4px 10px;
-  scrollbar-width: none; }
-.shelf-row::-webkit-scrollbar { display: none; }
 
-/* 贴纸卡片：首页横条和贴纸本共用 */
+/* 横滑：贴纸攒多了一屏放不下，能滑到后面。触屏原生滚动 + 桌面鼠标拖拽都支持。
+   padding 挪到左右，避免卡片贴边被裁掉一半。 */
+.shelf-row {
+  display: flex; gap: clamp(10px,1.6vw,18px);
+  overflow-x: auto; overflow-y: hidden;
+  padding: 4px 6px 10px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+}
+.shelf-row::-webkit-scrollbar { display: none; }
+.shelf-row.dragging { cursor: grabbing; scroll-behavior: auto; scroll-snap-type: none; }
+.shelf-row.dragging .stick-card { pointer-events: none; }
+/* 右边还有内容时给个渐隐，暗示"可以往左滑" */
+.shelf-row.more {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 46px), transparent 100%);
+          mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 46px), transparent 100%);
+}
+.stick-card { scroll-snap-align: start; }
+
+/* 贴纸卡片：首页横条和贴纸本共用。
+   底色不用纯白，底部压一点灰——雪宝、玉桂狗这类白角色在纯白卡上会"消失"。 */
 .stick-card {
-  flex: 0 0 auto; width: clamp(68px,8.5vh,96px); aspect-ratio: 1;
+  flex: 0 0 auto; width: clamp(78px,9.6vh,108px); aspect-ratio: 1;
   border-radius: clamp(14px,2vh,20px);
-  background: var(--card); display: grid; place-items: center;
-  padding: 7%; position: relative; overflow: hidden;
+  background-color: var(--card);
+  background-image: linear-gradient(168deg, #fff 0%, rgba(0,0,0,.045) 100%);
+  display: grid; place-items: center;
+  /* 这里原来是 padding:7%，百分比是相对父容器宽度算的——96px 的卡片会吃到 69px 内边距，
+     内容区被挤成 0，贴纸缩成一小点。改成定值 + border-box。 */
+  box-sizing: border-box; padding: 8px;
+  position: relative; overflow: hidden;
   box-shadow: 0 6px 18px -6px rgba(0,0,0,.18);
   transition: transform .16s cubic-bezier(.34,1.5,.64,1);
 }
-.stick-card img { width: 100%; height: 100%; object-fit: contain; }
+.stick-card img {
+  width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.16));   /* 给白角色的边缘留一道影 */
+}
+/* 图片挂了也别留个空白方块，退回问号 */
+.stick-card.broken::after {
+  content: '?'; font-size: clamp(20px,3vh,28px); font-weight: 800; color: var(--ink-soft);
+}
 .stick-card.empty {
   background: rgba(255,255,255,.5); color: var(--ink-soft);
   font-size: clamp(20px,3vh,28px); font-weight: 800;
@@ -390,7 +515,9 @@ body {
 
 .opt {
   aspect-ratio: 1.52/1; border: none; cursor: pointer; font-family: inherit;
-  background: var(--card); color: var(--ink);
+  background-color: var(--card);
+  background-image: var(--opt-tint, none);
+  color: var(--ink);
   font-size: min(13.5vh, 108px); font-weight: 600;
   border-radius: clamp(22px,3.2vh,34px);
   display: grid; place-items: center;
@@ -1033,12 +1160,14 @@ body {
   justify-content: start; }
 .repo-cell {
   aspect-ratio: 1; border-radius: clamp(12px,1.8vh,18px);
-  background: var(--card); display: grid; place-items: center; padding: 8%;
+  background: var(--card); display: grid; place-items: center; padding: 9px;
+  box-sizing: border-box;
   box-shadow: 0 5px 16px -6px rgba(0,0,0,.14);
   position: relative; overflow: hidden;
   transition: transform .18s cubic-bezier(.34,1.5,.64,1);
 }
-.repo-cell img { width: 100%; height: 100%; object-fit: contain; }
+.repo-cell img { width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.14)); }
 /* 没解锁的压成纯黑剪影：轮廓还在、认不出是谁，正好是"还没拿到"的感觉。
    0.15 太淡了，在浅色底上几乎看不见，提到 0.3 才有"影子"的份量。 */
 .repo-cell.locked { background: rgba(255,255,255,.5); box-shadow: none;
