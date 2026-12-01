@@ -30,6 +30,7 @@
         <div class="prog-num"><b id="homePct">0%</b><span id="homeCnt">0</span></div>
       </div>
       <div class="spacer"></div>
+      <button class="icon-btn" id="btnRepo" aria-label="贴纸本">🎁</button>
       <button class="icon-btn" id="btnLib" aria-label="字库">📚</button>
       <button class="icon-btn" id="btnTheme" aria-label="主题">🎨</button>
       <button class="icon-btn" id="btnSound" aria-label="声音">🔊</button>
@@ -49,12 +50,13 @@
       </div>
     </div>
 
-    <div class="shelf">
+    <!-- 贴纸条：首页一眼看到"我攒了东西"，点进去是完整贴纸本 -->
+    <div class="shelf" id="stickerStrip">
       <div class="shelf-head">
-        <div class="shelf-title">我的小书架</div>
-        <div class="shelf-sub" id="shelfSub">学满 10 个字，解锁一本</div>
+        <div class="shelf-title">我的贴纸</div>
+        <div class="shelf-sub" id="stripSub">每学会 10 个字，多一张</div>
       </div>
-      <div class="shelf-row" id="shelfRow"></div>
+      <div class="shelf-row" id="stickerRow"></div>
     </div>
   </section>
 
@@ -87,42 +89,18 @@
     </div>
   </section>
 
-  <!-- ============ 第 2 步 · 读 ============ -->
-  <section class="screen" id="s-speak">
+  <!-- ============ 第 2 步 · 写 ============ -->
+  <section class="screen" id="s-write">
     <div class="flow-top">
-      <button class="icon-btn" id="speakBack">←</button>
+      <button class="icon-btn" id="writeBack">←</button>
       <div class="progress"><div class="progress-fill" id="p2"></div></div>
       <div class="step-dots" id="dots2"></div>
       <div class="guide" id="guide2"></div>
     </div>
     <div class="flow-body">
-      <div class="speak-wrap">
-        <div class="step-tag">第 2 步 · 读</div>
-        <div class="speak-char" id="speakChar">山</div>
-        <div class="speak-py" id="speakPy">shān</div>
-        <button class="mic" id="micBtn"><span id="micIco">🎤</span></button>
-        <div class="mic-hint" id="micHint">点一下话筒，念给我听</div>
-      </div>
-    </div>
-    <div class="flow-foot">
-      <button class="speaker" id="speakReplay">🔊</button>
-      <button class="btn-ghost" id="micAgain">再读一次</button>
-      <button class="btn-main" id="speakNext"><span>读好了</span><span>→</span></button>
-    </div>
-  </section>
-
-  <!-- ============ 第 3 步 · 写 ============ -->
-  <section class="screen" id="s-write">
-    <div class="flow-top">
-      <button class="icon-btn" id="writeBack">←</button>
-      <div class="progress"><div class="progress-fill" id="p3"></div></div>
-      <div class="step-dots" id="dots3"></div>
-      <div class="guide" id="guide3"></div>
-    </div>
-    <div class="flow-body">
       <div class="write-wrap">
         <div class="write-col">
-          <div class="step-tag">第 3 步 · 写</div>
+          <div class="step-tag">第 2 步 · 写</div>
           <div class="grid-box">
             <div class="grid-char" id="gridChar">山</div>
             <canvas id="writeCanvas"></canvas>
@@ -137,22 +115,43 @@
     </div>
   </section>
 
-  <!-- ============ 第 4 步 · 选 ============ -->
+  <!-- ============ 第 3 步 · 选（8 选 1） ============ -->
   <section class="screen" id="s-quiz">
     <div class="flow-top">
       <button class="icon-btn" id="quizBack">←</button>
+      <div class="progress"><div class="progress-fill" id="p3"></div></div>
+      <div class="step-dots" id="dots3"></div>
+      <div class="guide" id="guide3"></div>
+    </div>
+    <div class="flow-body">
+      <div class="quiz-wrap">
+        <div class="step-tag">第 3 步 · 选</div>
+        <div class="quiz-ask">
+          <button class="speaker" id="quizSpeak">🔊</button>
+          <span id="quizText"></span>
+        </div>
+        <div class="options opts-8" id="options"></div>
+      </div>
+    </div>
+    <div class="flow-foot"></div>
+  </section>
+
+  <!-- ============ 第 4 步 · 找（句子里挑字） ============ -->
+  <section class="screen" id="s-find">
+    <div class="flow-top">
+      <button class="icon-btn" id="findBack">←</button>
       <div class="progress"><div class="progress-fill" id="p4"></div></div>
       <div class="step-dots" id="dots4"></div>
       <div class="guide" id="guide4"></div>
     </div>
     <div class="flow-body">
-      <div class="quiz-wrap">
-        <div class="step-tag">第 4 步 · 选</div>
-        <div class="quiz-ask">
-          <button class="speaker" id="quizSpeak">🔊</button>
-          <span id="quizText"></span>
+      <div class="find-wrap">
+        <div class="step-tag">第 4 步 · 找</div>
+        <div class="find-ask">
+          <button class="speaker" id="findSpeak">🔊</button>
+          <span class="find-hint" id="findHint">这句话里，哪一个是它？</span>
         </div>
-        <div class="options" id="options"></div>
+        <div class="find-sentence" id="findSentence"></div>
       </div>
     </div>
     <div class="flow-foot"></div>
@@ -170,34 +169,26 @@
         <div class="done-title" id="doneTitle">今天学完了</div>
         <div class="done-sub" id="doneSub">你学会了 3 个字</div>
         <div class="done-prog" id="doneProg"></div>
+        <div class="done-gift" id="doneGift"></div>
         <div style="display:flex;gap:16px;margin-top:8px">
           <button class="btn-ghost" id="doneHome">回首页</button>
-          <button class="btn-main" id="doneBook"><span>看小书</span><span>→</span></button>
+          <button class="btn-main" id="doneRepo"><span>看贴纸</span><span>→</span></button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ============ 小书 ============ -->
-  <section class="screen" id="s-book">
+  <!-- ============ 贴纸本 ============ -->
+  <section class="screen" id="s-repo">
     <div class="flow-top">
-      <button class="icon-btn" id="bookBack">←</button>
-      <div class="progress"><div class="progress-fill" id="p5"></div></div>
-      <div class="spacer"></div>
-      <div class="stars"><span class="ico">📖</span><span id="bookName">小山</span></div>
-    </div>
-    <div class="book-wrap">
-      <div class="book-page" id="bookPage">
-        <img class="book-guide" id="bookGuide" alt="" draggable="false">
-        <div class="page-illus" id="pageIllus">⛰️</div>
-        <div class="page-text" id="pageText">山上有一棵树。</div>
+      <button class="icon-btn" id="repoTopBack">←</button>
+      <div class="lib-head">
+        <b id="repoStat">已集 0 / 100</b>
+        <span id="repoSub">每学会 10 个字，多一张</span>
       </div>
-      <div class="page-dots" id="pageDots"></div>
+      <div class="spacer"></div>
     </div>
-    <div class="flow-foot">
-      <button class="speaker" id="pageSpeak">🔊</button>
-      <button class="btn-main" id="pageNext"><span>下一页</span><span>→</span></button>
-    </div>
+    <div class="repo-body" id="repoBody"></div>
   </section>
 
   <!-- ============ 字库（家长用） ============ -->
@@ -205,7 +196,7 @@
     <div class="flow-top">
       <button class="icon-btn" id="libBack">←</button>
       <div class="lib-head">
-        <b id="libStat">已学 0 / 100</b>
+        <b id="libStat">已学 0 / 1000</b>
         <span id="libSub">点字听音</span>
       </div>
       <div class="lib-tabs" id="libTabs">
@@ -235,8 +226,16 @@
   </div>
 </div>
 
+<!-- 新贴纸到手 -->
+<div class="sheet" id="giftSheet">
+  <div class="sheet-panel gift-panel">
+    <div class="gift-title">得到一张新贴纸</div>
+    <div class="gift-list" id="giftList"></div>
+    <button class="btn-main sheet-close" id="giftClose"><span>收下</span></button>
+  </div>
+</div>
+
 <script src="assets/data.js"></script>
-<script src="assets/books.js"></script>
 <script src="assets/art-data.js"></script>
 <script src="assets/app.js"></script>
 <script>

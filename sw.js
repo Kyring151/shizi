@@ -8,7 +8,7 @@
  *   3. 页面导航：network-first，断网回退缓存
  *      —— 这样你更新了内容，她刷新就能拿到新版
  */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CORE_CACHE = `core-${VERSION}`;
 const AUDIO_CACHE = `audio-${VERSION}`;
 const ART_CACHE = `art-${VERSION}`;
@@ -23,7 +23,6 @@ const CORE = [
   './assets/style.css',
   './assets/app.js',
   './assets/data.js',
-  './assets/books.js',
   './assets/art-data.js',
   './manifest.webmanifest',
   './icons/icon-180.png',

@@ -1,25 +1,20 @@
 /* ==========================================================================
-   识字 App 原型 · 交互逻辑
-   流程：听 → 读（录音回放）→ 写 → 选
+   识字 App · 交互逻辑
+   流程：听 → 写（描红）→ 选（8 选 1）→ 找（句子里挑字）
+   奖励：每累计学会 10 个字，随机掉落一张 IP 贴纸，收进贴纸本
    ========================================================================== */
 
 /* ---------- 主题配置 ----------
-   art 目录：app/assets/art/{key}/sticker-NN.png（300px 透明 PNG）
-   贴纸有三个明确职责，不是随便贴：
-     1. 陪同角色 .guide —— 每屏右上角，全程在场，孩子知道"有人陪着"
-     2. 首页主视觉 —— 左右两个大角色
-     3. 完成页庆祝 + 书脊 + 字源卡角贴
+   皮肤负责界面配色，贴纸负责收集。两者共用同一批素材：
+   app/assets/art/{ip}/sticker-NN.png
 */
-/* 错误收集：手机上不方便开控制台，出问题至少能从 window.__errors 看到原因。
-   注意：DOMContentLoaded 之前的脚本错误抓不到，但足以定位初始化阶段的问题。 */
+/* 错误收集：手机上不方便开控制台，出问题至少能从 window.__errors 看到原因。 */
 window.__errors = [];
 window.addEventListener('error', e => {
   window.__errors.push((e.message || 'error') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0));
 });
 
-/* 全局取元素。必须放在最外层：
-   bindStepper() 这类独立函数也在用它，之前 $ 只是 bind() 里的局部 const，
-   导致 bindStepper 抛 ReferenceError，把 bind() 后半段（主题按钮、描红画布）全废掉。 */
+/* 全局取元素。必须放在最外层：bindStepper() 这类独立函数也在用它。 */
 const $ = id => document.getElementById(id);
 
 const THEMES = {
@@ -27,50 +22,70 @@ const THEMES = {
   sea:    { name: '海底 · 菠萝屋', emoji: '🍍', cast: '🐟', pal: ['#3FBEB8', '#FFE873', '#FF9F4A'] },
   zoo:    { name: '动物城',        emoji: '🦊', cast: '🐰', pal: ['#E8863C', '#FFD9A8', '#4FA88B'] },
   minion: { name: '小黄人',        emoji: '🍌', cast: '👀', pal: ['#FFE14D', '#3D5A98', '#FFC93C'] },
-  pastel: { name: '三丽鸥 · 泡泡玛特', emoji: '🎀', cast: '🐱', pal: ['#F0819F', '#FFDDEB', '#7ECFE6'] },
+  pastel: { name: '三丽鸥',        emoji: '🎀', cast: '🐱', pal: ['#F0819F', '#FFDDEB', '#7ECFE6'] },
   pony:   { name: '小马宝莉',      emoji: '🦄', cast: '🌈', pal: ['#9463D4', '#FFA6D2', '#E6D5FF'] },
 };
 
 const ART_BASE = 'assets/art/';
-const TOTAL = CHARS.length;              // 总字数，进度分母
-// 上限只是防手滑，不做事先限制。一天想学几个由家长定，长按 −/＋ 可以快速调到任意数
+const TOTAL = CHARS.length;
 const DAILY_MIN = 1, DAILY_MAX = 99;
 
+/* ---------- 贴纸数据 ----------
+   window.STICKERS     每张贴纸：{ id, ip, f, r }
+   window.STICKER_IPS  每个 IP：{ key, name, emoji }
+   由 tools/build_art.py 生成，改动素材后重跑即可。
+*/
+const STICKERS = window.STICKERS || [];
+const STICKER_IPS = window.STICKER_IPS || [];
+const STICKER_BY_ID = {};
+STICKERS.forEach(s => { STICKER_BY_ID[s.id] = s; });
+
+/** 皮肤装饰用：theme -> 该 IP 的文件名列表 */
+const ART = {};
+STICKER_IPS.forEach(ip => { ART[ip.key] = []; });
+STICKERS.forEach(s => { (ART[s.ip] = ART[s.ip] || []).push(s.f); });
+
+const ipOf = key => STICKER_IPS.find(i => i.key === key) || { key, name: key, emoji: '🎁' };
+const stickerUrl = s => `${ART_BASE}${s.ip}/${s.f}`;
+const PER_STICKER = 10;      // 每学多少个字掉一张
+
 /* ---------- 存档 ---------- */
-const SAVE_KEY = 'hanzi.save.v2';
+const SAVE_KEY = 'hanzi.save.v3';
 let state = {
-  learned: [],      // 已学字 id（含摸底时标记"已会"的，二者不区分，都算进度）
-  stars: 0,
+  learned: [],        // 已学字 id
+  learnedTotal: 0,    // 累计学会的字数（只增不减，贴纸按它发）
+  stickers: [],       // 已解锁贴纸 id
   theme: 'ice',
-  daily: 3,         // 今天练几个，家长可调
-  books: [],        // 已读完的小书编号，书架上会盖章
+  daily: 3,
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) state = Object.assign(state, JSON.parse(raw));
 } catch (e) {}
-// 老存档迁移
+
+// 从 v2 迁移：老存档有 learned / theme / daily。
+// 贴纸从没发过，所以 learnedTotal 直接按已学字数补算，让老用户的存量一次兑现。
 try {
-  const old = localStorage.getItem('hanzi.save.v1');
-  if (old && !state.learned.length) {
-    const o = JSON.parse(old);
-    state.learned = o.learned || [];
-    state.stars = o.stars || 0;
-    state.theme = o.theme || 'ice';
+  if (!state.learnedTotal) {
+    const old = JSON.parse(localStorage.getItem('hanzi.save.v2') || 'null');
+    if (old && Array.isArray(old.learned)) {
+      state.learned = state.learned.length ? state.learned : old.learned;
+      state.theme = state.theme || old.theme || 'ice';
+      state.daily = state.daily || old.daily || 3;
+      state.learnedTotal = state.learned.length;
+      save();
+    }
   }
 } catch (e) {}
-state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily || 3));
 
-/* 字库从 100 扩到 1000 时 id 从拼音改成了 Unicode 码位，
-   旧存档里的 id 已经不指向任何字，不清掉会让进度百分比虚高。
-   只清 id，星星和主题保留。 */
 if (state.charIds !== CHARS.length) {
   const valid = new Set(CHARS.map(c => c.id));
-  const before = state.learned.length;
   state.learned = state.learned.filter(id => valid.has(id));
   state.charIds = CHARS.length;
-  if (state.learned.length !== before) save();
+  save();
 }
+state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily || 3));
+if (!Array.isArray(state.stickers)) state.stickers = [];
 
 function save() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -78,9 +93,7 @@ function save() {
 const learnedSet = () => new Set(state.learned);
 const pctOf = () => TOTAL ? Math.round(state.learned.length / TOTAL * 100) : 0;
 
-/* ---------- 音频 ----------
-   全部为预生成本地 mp3，不依赖网络 TTS。单例 + 队列，避免叠音。
-*/
+/* ---------- 音频 ---------- */
 const audio = new Audio();
 audio.preload = 'auto';
 let queue = [], seqOn = false, currentSpeaker = null;
@@ -132,7 +145,7 @@ const RIGHT_IDS = ['right_01','right_02','right_03','right_04','right_05','right
 const WRONG_IDS = ['wrong_01','wrong_02','wrong_03','wrong_04','wrong_05'];
 
 /* ---------- 屏幕切换 ---------- */
-const SCREENS = ['s-home','s-teach','s-speak','s-write','s-quiz','s-done','s-book','s-lib'];
+const SCREENS = ['s-home','s-teach','s-write','s-quiz','s-find','s-done','s-repo','s-lib'];
 function go(id) {
   SCREENS.forEach(s => {
     const el = document.getElementById(s);
@@ -143,29 +156,24 @@ function go(id) {
   void el.offsetWidth;
   el.classList.add('enter');
   audio.pause(); seqOn = false; queue = [];
-  stopRecIfNeeded();
 }
 
-/* ---------- 主题 & 贴纸 ---------- */
-const ART = window.ART || {};
-
+/* ---------- 主题 & 装饰贴纸 ---------- */
 function applyTheme(key) {
   state.theme = key;
   document.documentElement.dataset.theme = key;
   save();
   buildDecor();
   mountStickers(key);
-  document.getElementById('avatar').textContent = THEMES[key].cast;
+  document.getElementById('avatar').textContent = (THEMES[key] || {}).cast || '🐰';
 }
 
-/** 贴纸挂载。300px 原图只在 ≤240px 槽位使用，不放大。
- *  图不够时逐级降级到 emoji，界面不会开天窗。
- */
+/** 装饰贴纸挂载。素材不够时逐级降级到 emoji，界面不会开天窗。 */
 function mountStickers(key) {
   document.querySelectorAll('.sticker, .sticker-emoji').forEach(e => e.remove());
   const list = ART[key] || [];
-  const t = THEMES[key];
-  const url = i => `${ART_BASE}${key}/${list[i]}`;
+  const t = THEMES[key] || { emoji: '✨', cast: '🐰' };
+  const url = i => `${ART_BASE}${key}/${list[i % Math.max(1, list.length)]}`;
 
   const addImg = (hostId, src, cls) => {
     const host = document.getElementById(hostId);
@@ -183,7 +191,6 @@ function mountStickers(key) {
     host.appendChild(d);
   };
 
-  // 首页：一大一小
   if (list.length >= 2) {
     addImg('hero', url(0), 'sticker sticker-hero-l');
     addImg('hero', url(1), 'sticker sticker-hero-r');
@@ -195,17 +202,15 @@ function mountStickers(key) {
     addEmoji('hero', t.emoji, 'sticker-emoji sticker-hero-r');
   }
 
-  // 陪同角色：四个环节各用不同的一张，孩子能看出"换了个人陪"
+  // 四个环节各用不同的一张，孩子能看出"换了个人陪"
   ['guide1','guide2','guide3','guide4'].forEach((id, i) => {
     if (list.length > 2 + i) addImg(id, url(2 + i), 'sticker sticker-guide');
     else addEmoji(id, i % 2 ? t.emoji : t.cast, 'sticker-emoji sticker-guide');
   });
 
-  // 完成页庆祝
   if (list.length >= 3) addImg('doneWrap', url(Math.min(list.length - 1, 3)), 'sticker sticker-done');
   else addEmoji('doneWrap', t.emoji, 'sticker-emoji sticker-done');
 
-  // 字源卡角贴
   if (list.length >= 4) addImg('etymCard', url(4), 'sticker sticker-corner');
 }
 
@@ -239,9 +244,7 @@ function currentGroupIndex() {
 }
 
 /** 每日待学字：当前组内随机 → 不够再取后面的组 → 最后补前面漏掉的字。
- *  为什么不是全局纯随机：全局随机会抽出「山 + 舔 + 鸭」这种毫无关联的组合，
- *  记忆没有钩子。组内随机既保证顺序不固定，又让同一天学的字属于同一个主题。
- */
+ *  全局随机会抽出「山 + 舔 + 鸭」这种毫无关联的组合，记忆没有钩子。 */
 function pickToday(count) {
   const learned = learnedSet();
   const pool = shuffle(CHARS.filter(c => !learned.has(c.id)));
@@ -264,55 +267,45 @@ function renderHome() {
   document.getElementById('dailyMinus').disabled = state.daily <= DAILY_MIN;
   document.getElementById('dailyPlus').disabled = state.daily >= DAILY_MAX;
 
-  // 进度
   const p = pctOf();
   document.getElementById('homeProg').style.width = p + '%';
   document.getElementById('homePct').textContent = p + '%';
   document.getElementById('homeCnt').textContent = `${state.learned.length} / ${TOTAL}`;
 
-  // 书架：1000 字共 100 本，一次只显示 8 本，窗口跟着进度移动，
-  // 否则横排 100 张卡片，她永远滑不到自己刚解锁的那一本。
-  const row = document.getElementById('shelfRow');
-  row.innerHTML = '';
-  const learned = state.learned.length;
-  const unlocked = BOOK_LIST.filter(b => learned >= b.need).length;
-  const start = Math.max(0, unlocked - 4);
-  const shown = BOOK_LIST.slice(start, start + 8);
-
-  document.getElementById('shelfSub').textContent =
-    `第 ${unlocked} / ${BOOK_LIST.length} 本已解锁 · 每学 10 个字开一本`;
-
-  shown.forEach((b, i) => {
-    const d = document.createElement('div');
-    const on = learned >= b.need;
-    d.className = 'book' + (on ? '' : ' locked');
-    if (on) {
-      const c = BOOK_COLORS[(b.n - 1) % BOOK_COLORS.length];
-      d.style.background = `linear-gradient(150deg, ${c[0]}, ${c[1]})`;
-      const si = ART[state.theme] || [];
-      const st = si.length
-        ? `<img class="book-sticker" src="${ART_BASE}${state.theme}/${si[(b.n + 1) % si.length]}" alt="" draggable="false">`
-        : '';
-      const done = state.books.includes(b.n) ? '<div class="book-done">⭐</div>' : '';
-      d.innerHTML = `${st}${done}<div class="book-no">第 ${b.n} 本</div>` +
-                    `<div class="book-title">${b.name}</div>`;
-      d.onclick = () => openBook(b);
-    } else {
-      // 锁住的卡片要说清楚"差多少"，否则孩子只知道打不开，不知道怎么办。
-      // 她还不识字，所以点一下会有语音告诉她。
-      d.innerHTML = `<div class="lock-icon">🔒</div><div class="lock-need">还差 ${b.need - learned}</div>`;
-      d.onclick = () => {
-        d.classList.add('shake');
-        setTimeout(() => d.classList.remove('shake'), 420);
-        sayUI('book_09', d);
-      };
-    }
-    row.appendChild(d);
-  });
+  renderStrip();
 }
 
-/** 点一下 ±1，按住不动就连续加减。
- *  家长想从 3 调到 30，点 27 次会烦，按住两秒就到位了。 */
+/** 首页贴纸条：显示最近解锁的几张 + 还没解锁的剪影，让"我攒了东西"每天可见 */
+function renderStrip() {
+  const row = document.getElementById('stickerRow');
+  row.innerHTML = '';
+
+  const owned = state.stickers.map(id => STICKER_BY_ID[id]).filter(Boolean);
+  const next = Math.max(0, (Math.floor(state.learnedTotal / PER_STICKER) + 1) * PER_STICKER - state.learnedTotal);
+  document.getElementById('stripSub').textContent = owned.length
+    ? `已集 ${owned.length} / ${STICKERS.length} 张 · 再学 ${next} 个字多一张`
+    : `每学会 ${PER_STICKER} 个字，掉一张贴纸`;
+
+  // 先摆最新拿到的（倒序），不够再补空位
+  const show = Math.min(8, Math.max(5, STICKERS.length ? 8 : 5));
+  const recent = owned.slice(-show).reverse();
+  recent.forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'stick-card r-' + s.r;
+    d.innerHTML = `<img src="${stickerUrl(s)}" alt="" draggable="false">`;
+    row.appendChild(d);
+  });
+  for (let i = recent.length; i < show; i++) {
+    const d = document.createElement('div');
+    d.className = 'stick-card empty';
+    d.textContent = '?';
+    row.appendChild(d);
+  }
+
+  document.getElementById('stickerStrip').onclick = openRepo;
+}
+
+/** 点一下 ±1，按住不动就连续加减。家长想从 3 调到 30，点 27 次会烦。 */
 function bindStepper() {
   const step = d => {
     const v = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily + d));
@@ -367,7 +360,6 @@ function goTeach() {
   document.getElementById('bigPinyin').textContent = c.py;
   document.getElementById('bigWord').textContent = c.w;
   document.getElementById('etymText').textContent = c.h || '';
-  // 没配图的字只留口诀，不占一块空白
   const pic = document.getElementById('etymPic');
   const emo = charEmoji(c);
   pic.textContent = emo;
@@ -376,9 +368,8 @@ function goTeach() {
   setTimeout(() => playSeq([['teach', c.id]], document.getElementById('teachSpeak')), 340);
 }
 
-/* 每个字配一个能一眼认出的图示。key 是字库 id（Unicode 码位），
- * 之前用拼音做 key，字库为了编小书调过顺序后全部对不上，
- * 结果整张字源卡都退化成占位方块。加字要补这里就在 build 之后跑 tools/lint_emoji.py。*/
+/* 每个字配一个能一眼认出的图示。key 是字库 id（Unicode 码位）。
+ * 之前用拼音做 key，字库调序后全部对不上，整张字源卡退化成占位方块。 */
 const CHAR_EMOJI = {
   u4eba:'🧍', u53e3:'👄', u624b:'✋', u76ee:'👁️', u8033:'👂', u5934:'🧑', u7259:'🦷', u811a:'🦶',
   u5fc3:'❤️', u5927:'🙆', u7238:'👨', u5988:'👩', u5bb6:'🏠', u95e8:'🚪', u7a97:'🪟', u5e8a:'🛏️',
@@ -397,140 +388,15 @@ const CHAR_EMOJI = {
 /** 没有配图就返回空串，界面上把图片区整个收起来，别留一个方块 */
 const charEmoji = c => CHAR_EMOJI[c.id] || '';
 
-/* ---- 第 2 步：读（录音 + 回放对比） ---- */
-let micStream = null, micState = null;     // null=未检测 true/false
-let recorder = null, chunks = [], recTimer = null, recUrl = null, recPlaying = false, recSuppress = false;
-const recAudio = new Audio();
-recAudio.preload = 'auto';
-
-async function ensureMic() {
-  if (micState !== null) return micState;
-  // 非安全上下文（http 局域网 IP）浏览器直接不给麦克风，提前判断，别让她点了没反应
-  if (!window.isSecureContext || !navigator.mediaDevices || !window.MediaRecorder) {
-    micState = false; return false;
-  }
-  try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    micState = true;
-  } catch (e) {
-    micState = false;
-  }
-  return micState;
-}
-
-function goSpeak() {
-  const c = sess.chars[sess.idx];
-  if (!c) return goDone();
-  go('s-speak');
-  updateProgress('p2', 'dots2', sess.idx, sess.chars.length);
-
-  document.getElementById('speakChar').textContent = c.ch;
-  document.getElementById('speakPy').textContent = c.py;
-  setMicIdle('点一下话筒，念给我听');
-  setTimeout(() => playSeq([['char', c.id]], document.getElementById('speakReplay')), 340);
-}
-
-function setMicIdle(hint) {
-  const btn = document.getElementById('micBtn');
-  btn.classList.remove('rec', 'play');
-  document.getElementById('micIco').textContent = '🎤';
-  document.getElementById('micHint').textContent = hint;
-}
-
-function setMicRec() {
-  const btn = document.getElementById('micBtn');
-  btn.classList.add('rec');
-  document.getElementById('micIco').textContent = '⏺';
-  document.getElementById('micHint').textContent = '我在听……';
-}
-
-async function startRec() {
-  const c = sess.chars[sess.idx];
-  if (!c) return;
-
-  const ok = await ensureMic();
-  if (!ok) {
-    // 降级：没有麦克风就变成"跟读"，播两遍让她跟着说，流程照走不卡住
-    setMicIdle('这里没有话筒，跟着大声念两遍');
-    playSeq([['char', c.id], ['char', c.id]], document.getElementById('speakReplay'));
-    return;
-  }
-
-  chunks = [];
-  try {
-    // iOS 只支持 mp4 容器，不能硬写 webm
-    const mime = ['audio/mp4', 'audio/webm', 'audio/aac', ''].find(m =>
-      !m || (window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m))) || '';
-    recorder = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream);
-  } catch (e) {
-    setMicIdle('录音打不开，跟着我念一遍');
-    playSeq([['char', c.id], ['char', c.id]], document.getElementById('speakReplay'));
-    return;
-  }
-
-  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  recorder.onstop = () => {
-    clearTimeout(recTimer);
-    if (recUrl) URL.revokeObjectURL(recUrl);
-    const blob = new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/mp4' });
-    recUrl = URL.createObjectURL(blob);
-    playBack();
-  };
-
-  recorder.start();
-  setMicRec();
-  // 4 秒自动停，5 岁的孩子会忘记点停止
-  recTimer = setTimeout(() => stopRec(), 4000);
-}
-
-function stopRec() {
-  if (recorder && recorder.state === 'recording') {
-    recorder.stop();
-  }
-}
-
-function stopRecIfNeeded() {
-  clearTimeout(recTimer);
-  if (recorder && recorder.state === 'recording') {
-    // 离开页面时停录，但要抑制"录完自动回放"，否则会跳到别的页还在播她的声音
-    recSuppress = true;
-    try { recorder.stop(); } catch (e) {}
-  }
-  if (recPlaying) { recAudio.pause(); recPlaying = false; }
-}
-
-function playBack() {
-  if (recSuppress) { recSuppress = false; return; }
-  const btn = document.getElementById('micBtn');
-  btn.classList.remove('rec');
-  btn.classList.add('play');
-  document.getElementById('micIco').textContent = '👂';
-  document.getElementById('micHint').textContent = '这是你刚才念的';
-  recAudio.src = recUrl;
-  recPlaying = true;
-  recAudio.onended = () => {
-    recPlaying = false;
-    // 回放完立刻播标准音，形成"她念的 → 应该念的"对比
-    const c = sess.chars[sess.idx];
-    if (c) {
-      document.getElementById('micHint').textContent = '再听一遍，是这样念的';
-      playSeq([['char', c.id]], document.getElementById('speakReplay'));
-      setTimeout(() => setMicIdle('再读一次，或者点下一步'), 1200);
-    }
-  };
-  recAudio.play().catch(() => { setMicIdle('再读一次，或者点下一步'); });
-}
-
-/* ---- 第 3 步：写 ---- */
+/* ---- 第 2 步：写 ---- */
 let canvas, ctx, drawing = false, inkLen = 0, lastPt = null;
 
 function goWrite() {
   const c = sess.chars[sess.idx];
   if (!c) return goDone();
   go('s-write');
-  updateProgress('p3', 'dots3', sess.idx, sess.chars.length);
+  updateProgress('p2', 'dots2', sess.idx, sess.chars.length);
   document.getElementById('gridChar').textContent = c.ch;
-  // 等动画走完再定尺寸：切换动画是 scale(.965)->1，动画中间量尺寸会偏小
   requestAnimationFrame(() => { resetCanvas(); setTimeout(sizeCanvas, 380); });
   setTimeout(() => sayUI('write_01', document.getElementById('writeSpeak')), 320);
 }
@@ -538,18 +404,16 @@ function goWrite() {
 /* ---------- 描红画布 ----------
    三件事决定了它能不能在手机上写：
    1) 只绑 mousedown/mousemove 时，手机完全没有鼠标事件，看着就是"点了没反应"。
-      现在统一走 Pointer Events（手指、笔、鼠标同一套），不支持时退回 touch/mouse。
-   2) 位图尺寸必须按布局尺寸（clientWidth）算。getBoundingClientRect 会带上屏幕切换
+      统一走 Pointer Events，不支持时退回 touch/mouse。
+   2) 位图尺寸按布局尺寸（clientWidth）算。getBoundingClientRect 会带上屏幕切换
       那 0.34 秒的缩放动画，取到的值偏小，笔迹和手指位置就会错开。
    3) 落笔先画一个点。只连线段的话，手指点一下什么都不出现，孩子会以为坏了。
 */
-
 function applyBrush() {
   if (!ctx) return;
   const c = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
   ctx.strokeStyle = c || '#5BA9D9';
   ctx.fillStyle = ctx.strokeStyle;
-  // 线宽跟着画布大小走：手机 100px 的画布上用 16px 的笔太粗，一画就糊成一片
   ctx.lineWidth = Math.max(8, Math.min(18, (canvas.clientWidth || 320) * 0.05));
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -560,14 +424,14 @@ function sizeCanvas() {
   if (!canvas) return;
   const w = canvas.clientWidth || canvas.parentElement.clientWidth || 0;
   const h = canvas.clientHeight || canvas.parentElement.clientHeight || 0;
-  if (!w || !h) return;                       // 还没排好版，等下一帧再试
+  if (!w || !h) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 3);
   const bw = Math.round(w * ratio), bh = Math.round(h * ratio);
-  if (canvas.width === bw && canvas.height === bh) return;   // 尺寸没变就别重建，会清空笔迹
+  if (canvas.width === bw && canvas.height === bh) return;
   canvas.width = bw;
   canvas.height = bh;
   ctx = canvas.getContext('2d');
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);  // setTransform 而不是 scale，避免重复叠加
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   applyBrush();
 }
 
@@ -583,7 +447,6 @@ function resetCanvas() {
 
 function ptOf(e) {
   const r = canvas.getBoundingClientRect();
-  // rect 含 CSS transform 缩放，用 clientWidth 反推比例才准
   const sx = (canvas.clientWidth && r.width) ? r.width / canvas.clientWidth : 1;
   const sy = (canvas.clientHeight && r.height) ? r.height / canvas.clientHeight : 1;
   return { x: (e.clientX - r.left) / (sx || 1), y: (e.clientY - r.top) / (sy || 1) };
@@ -637,7 +500,6 @@ function bindCanvas() {
     ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => canvas.addEventListener(ev, endH));
   }
 
-  // 尺寸变化（转屏、分屏、浏览器工具栏收起）都要重新对位，否则笔迹会错开
   if (window.ResizeObserver) {
     let t = null;
     new ResizeObserver(() => {
@@ -647,15 +509,15 @@ function bindCanvas() {
   }
 }
 
-/* ---- 第 4 步：选 ---- */
+/* ---- 第 3 步：选（8 选 1） ---- */
 function goQuiz() {
   const c = sess.chars[sess.idx];
   if (!c) return goDone();
   sess.wrong = 0;
   go('s-quiz');
-  updateProgress('p4', 'dots4', sess.idx, sess.chars.length);
+  updateProgress('p3', 'dots3', sess.idx, sess.chars.length);
 
-  const opts = buildOptions(c);
+  const opts = buildOptions(c, 8);
   const box = document.getElementById('options');
   box.innerHTML = '';
   opts.forEach(o => {
@@ -666,9 +528,7 @@ function goQuiz() {
     box.appendChild(b);
   });
 
-  // 题干只给拼音，绝不出现目标字本身。
-  // 这是"听音选字"题，题干写出「山」的话，她认识这个字之后对形状就能选，考不出音→形映射。
-  // 她不认拼音，所以拼音等于加密：既不泄题，家长又能看出这题在考什么。
+  // 题干只给拼音，绝不出现目标字本身，否则认识形状之后就能选，考不出音→形。
   document.getElementById('quizText').innerHTML =
     `听一听，哪个念 <b class="q-py">${c.py}</b>？`;
 
@@ -677,27 +537,29 @@ function goQuiz() {
   }, 300);
 }
 
-function buildOptions(target) {
+/** 干扰项：优先用她已经学过的字，其次是同组字，最后全局。
+ *  用生字当干扰项的话三个都陌生，只能靠猜，考不出区分度。
+ *  count 含目标字，8 就是"八选一"。 */
+function buildOptions(target, count) {
+  const need = count - 1;
   const learned = learnedSet();
   const pool = CHARS.filter(c => c.id !== target.id);
-  // 干扰项优先用她已经学过的字：三个生字里挑不出答案只能靠猜，
-  // 用已学字才是真的在考"音 → 形"的区分。学过的字不够再退回同组、最后全局。
   const lvLearned = pool.filter(c => learned.has(c.id) && c.g === target.g);
   const lvLearnedOther = pool.filter(c => learned.has(c.id));
   const lvSame = pool.filter(c => c.g === target.g);
   const picked = [];
-  const take = (arr, n) => {
+  const take = arr => {
     for (const c of shuffle(arr)) {
-      if (picked.length >= 3) break;
+      if (picked.length >= need) break;
       if (picked.some(x => x.id === c.id)) continue;
       picked.push(c);
     }
   };
-  take(lvLearned, 3);
-  take(lvLearnedOther, 3);
-  take(lvSame, 3);
-  take(pool, 3);
-  return shuffle([target, ...picked.slice(0, 3)]);
+  take(lvLearned);
+  take(lvLearnedOther);
+  take(lvSame);
+  take(pool);
+  return shuffle([target, ...picked.slice(0, need)]);
 }
 
 function onPick(btn, opt, target) {
@@ -708,23 +570,93 @@ function onPick(btn, opt, target) {
     btn.classList.add('correct');
     sayUIseq([pick(RIGHT_IDS)], document.getElementById('quizSpeak'));
     document.querySelectorAll('.opt').forEach(b => { if (b !== btn) b.classList.add('dim'); });
+    setTimeout(goFind, 1150);
+  } else {
+    sess.wrong++;
+    btn.classList.add('wrong');
+    setTimeout(() => btn.classList.remove('wrong'), 450);
+    if (sess.wrong >= 2) {
+      playSeq([['ui','wrong_06'], ['teach', target.id]], document.getElementById('quizSpeak'));
+      document.querySelectorAll('.opt').forEach(b => {
+        if (b.textContent === target.ch) {
+          b.classList.add('correct');
+          b.dataset.locked = '1';
+          b.onclick = () => { if (!b.dataset.gone) { b.dataset.gone = '1'; goFind(); } };
+        }
+      });
+    } else {
+      sayUIseq([pick(WRONG_IDS)], document.getElementById('quizSpeak'));
+    }
+  }
+}
+
+/* ---- 第 4 步：找（句子里挑字） ---- */
+/** 这一步考的是"在连续文本里认出这个形状"，和读绘本时干的事一样。
+ *  句子来自字库自带的例句，全部 1000 条都含目标字。
+ *  句子里会有她没学过的字，这不影响作答——她要找的是形状，不是读懂整句。 */
+function goFind() {
+  const c = sess.chars[sess.idx];
+  if (!c) return goDone();
+  sess.wrong = 0;
+  go('s-find');
+  updateProgress('p4', 'dots4', sess.idx, sess.chars.length);
+
+  // 字库里的例句字段是 s（编译时压缩过字段名），不是 sentence
+  const raw = String(c.s || c.w || c.ch);
+  const box = document.getElementById('findSentence');
+  box.innerHTML = '';
+
+  // 字数越多字号越小，保证一句话尽量排在一行里
+  const hanCount = [...raw].filter(ch => /[\u4e00-\u9fa5]/.test(ch)).length;
+  box.style.setProperty('--chars', Math.max(4, hanCount));
+
+  [...raw].forEach(ch => {
+    const isHan = /[\u4e00-\u9fa5]/.test(ch);
+    if (!isHan) {
+      const s = document.createElement('span');
+      s.className = 'find-punc';
+      s.textContent = ch;
+      box.appendChild(s);
+      return;
+    }
+    const b = document.createElement('button');
+    b.className = 'find-char';
+    b.textContent = ch;
+    b.onclick = () => onFindPick(b, ch, c);
+    box.appendChild(b);
+  });
+
+  document.getElementById('findHint').textContent = `这句话里，哪一个是「${c.ch}」？`;
+  // 不给文字提示也没关系：先念这个字，她照形状找
+  setTimeout(() => {
+    playSeq([['char', c.id], ['ui','find_01']], document.getElementById('findSpeak'));
+  }, 320);
+}
+
+function onFindPick(btn, ch, target) {
+  if (btn.dataset.locked) return;
+
+  if (ch === target.ch) {
+    btn.dataset.locked = '1';
+    btn.classList.add('correct');
+    sayUIseq([pick(RIGHT_IDS)], document.getElementById('findSpeak'));
+    document.querySelectorAll('.find-char').forEach(b => { if (b !== btn) b.classList.add('dim'); });
     setTimeout(nextChar, 1150);
   } else {
     sess.wrong++;
     btn.classList.add('wrong');
     setTimeout(() => btn.classList.remove('wrong'), 450);
     if (sess.wrong >= 2) {
-      // 错两次直接给答案，不做无限试错——卡住三次以上她会开始讨厌这一步
-      playSeq([['ui','wrong_06'], ['teach', target.id]], document.getElementById('quizSpeak'));
-      document.querySelectorAll('.opt').forEach(b => {
+      playSeq([['ui','wrong_06'], ['char', target.id]], document.getElementById('findSpeak'));
+      document.querySelectorAll('.find-char').forEach(b => {
         if (b.textContent === target.ch) {
           b.classList.add('correct');
           b.dataset.locked = '1';
-          b.onclick = nextChar;
+          b.onclick = () => { if (!b.dataset.gone) { b.dataset.gone = '1'; nextChar(); } };
         }
       });
     } else {
-      sayUIseq([pick(WRONG_IDS)], document.getElementById('quizSpeak'));
+      sayUIseq([pick(WRONG_IDS)], document.getElementById('findSpeak'));
     }
   }
 }
@@ -735,22 +667,55 @@ function nextChar() {
   else goTeach();
 }
 
-/* ---- 完成 ---- */
+/* ---------- 贴纸：发放与贴纸本 ---------- */
+/** 按累计学时算应得张数，差额一次补齐。
+ *  学 15 个字 = 1 张；下次再 15 个，累计 30 = 3 张，这次补 2 张。 */
+function pendingStickers() {
+  const due = Math.floor(state.learnedTotal / PER_STICKER);
+  return Math.max(0, due - state.stickers.length);
+}
+
+function grantStickers(n) {
+  const got = [];
+  for (let i = 0; i < n; i++) {
+    const pool = STICKERS.filter(s => !state.stickers.includes(s.id));
+    if (!pool.length) break;
+    const s = pick(pool);
+    state.stickers.push(s.id);
+    got.push(s);
+  }
+  if (got.length) save();
+  return got;
+}
+
 function goDone() {
   go('s-done');
   const n = sess.chars.length;
   document.getElementById('doneSub').textContent = `你学会了 ${n} 个字`;
 
-  // 记账（先去重，再算进度）
+  // 记账：先去重，再算进度；累计学时只增不减，贴纸按它发
   let added = 0;
   sess.chars.forEach(c => {
-    if (!state.learned.includes(c.id)) { state.learned.push(c.id); state.stars += 1; added++; }
+    if (!state.learned.includes(c.id)) { state.learned.push(c.id); added++; }
   });
+  state.learnedTotal += added;
   save();
 
   const p = pctOf();
   document.getElementById('doneProg').innerHTML =
     `总进度 <b>${p}%</b> · ${state.learned.length} / ${TOTAL} 个字`;
+
+  // 掉落
+  const n2 = pendingStickers();
+  const got = grantStickers(n2);
+  const gift = document.getElementById('doneGift');
+  if (got.length) {
+    gift.innerHTML = `<div class="gift-inline">${got.map(s =>
+      `<div class="stick-card r-${s.r}"><img src="${stickerUrl(s)}" alt="" draggable="false"></div>`).join('')}</div>`;
+  } else {
+    const left = PER_STICKER - (state.learnedTotal % PER_STICKER);
+    gift.innerHTML = `<div class="gift-tip">再学 ${left} 个字，就有一张新贴纸</div>`;
+  }
 
   const stars = document.querySelectorAll('.done-star');
   stars.forEach((s, i) => {
@@ -759,100 +724,68 @@ function goDone() {
   });
   setTimeout(() => playSeq([['ui','end_01'], ['ui','end_05']], null), 200);
   setTimeout(confetti, 300);
+
+  // 有新贴纸就弹出来给她看，没有就安静收尾
+  if (got.length) setTimeout(() => openGift(got), 1100);
 }
 
-function confetti() {
-  const box = document.getElementById('confetti');
-  const colors = ['#FFC93C','#F0819F','#5BA9D9','#4CC38A','#9463D4','#FF9F4A'];
-  for (let i = 0; i < 46; i++) {
-    const d = document.createElement('div');
-    d.className = 'conf';
-    d.style.left = (Math.random() * 100) + 'vw';
-    d.style.top = (-10 - Math.random() * 20) + 'vh';
-    d.style.background = colors[i % colors.length];
-    d.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
-    d.style.animationDelay = (Math.random() * 0.5) + 's';
-    d.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
-    box.appendChild(d);
-    setTimeout(() => d.remove(), 4200);
-  }
+function openGift(list) {
+  const box = document.getElementById('giftList');
+  box.innerHTML = list.map(s => {
+    const ip = ipOf(s.ip);
+    return `<div class="gift-item">
+      <div class="stick-card big r-${s.r}"><img src="${stickerUrl(s)}" alt="" draggable="false"></div>
+      <div class="gift-ip">${ip.emoji} ${ip.name}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('giftSheet').classList.add('on');
+  setTimeout(() => sayUI('sticker_01', null), 260);
 }
 
-/* ---------- 小书 ---------- */
-/* 小书由 data/books.json 生成（app/assets/books.js），代码里不再写死内容。
-   第 N 本只允许使用字库前 N*10 个字，这本书她才每个字都认识。 */
-const BOOKS = {};
-const BOOK_LIST = window.BOOKS_DATA || [];
-BOOK_LIST.forEach(b => { BOOKS[b.n] = b; });
-
-/* 书架配色：循环一组柔和渐变，不按书号手写 */
-const BOOK_COLORS = [
-  ['#5BA9D9', '#7ECFE6'], ['#F0819F', '#FFB3C9'], ['#FFC93C', '#FFE873'],
-  ['#4FA88B', '#7ECF9E'], ['#9463D4', '#C79BEA'], ['#F08A4B', '#FFB989'],
-  ['#5B8DEF', '#9DC0FF'], ['#D96BA8', '#F5A8CE'],
-];
-
-let bookPage = 0, curBook = BOOKS[1], curBookNo = 1;
-
-function openBook(b) {
-  // 只有真写了内容的书才打开；没有的不拿第 1 本顶替，会让孩子读到不相干的东西
-  if (!BOOKS[b.n]) { sayUI('book_10', null); return; }
-  curBook = BOOKS[b.n];
-  curBookNo = b.n;
-  bookPage = 0;
-  document.getElementById('bookName').textContent = curBook.name;
-  go('s-book');
-  renderPage();
-  // 「翻开第一页」之后自动念正文，她不用自己找喇叭
-  setTimeout(() => sayUI('book_02', null), 300);
-  setTimeout(() => readPage(), 1500);
+function openRepo() {
+  go('s-repo');
+  renderRepo();
+  setTimeout(() => sayUI('repo_01', null), 260);
 }
 
-function renderPage() {
-  const p = curBook.pages[bookPage];
-  document.getElementById('pageIllus').textContent = p.ill;
-  const txt = document.getElementById('pageText');
-  txt.textContent = p.text;
-  txt.classList.toggle('page-end', !!p.end);   // 结束页只有一个星，字号放大
+/** 贴纸本：按 IP 分组，解锁的彩色，没解锁的纯黑剪影。
+ *  剪影用 filter 压成黑，比盖一层灰更有"还没拿到"的感觉，也不挡住轮廓。 */
+function renderRepo() {
+  const owned = new Set(state.stickers);
+  const body = document.getElementById('repoBody');
+  let html = '';
 
-  // 每本书配一个陪读角色，跟着当前主题皮肤走
-  const guide = document.getElementById('bookGuide');
-  const si = (window.ART || {})[state.theme] || [];
-  if (guide) {
-    if (si.length) {
-      guide.src = `${ART_BASE}${state.theme}/${si[2 % si.length]}`;
-      guide.style.display = '';
-    } else {
-      guide.style.display = 'none';
-    }
-  }
-
-  const dots = document.getElementById('pageDots');
-  dots.innerHTML = '';
-  curBook.pages.forEach((_, i) => {
-    const d = document.createElement('div');
-    d.className = 'page-dot' + (i === bookPage ? ' on' : '');
-    dots.appendChild(d);
+  STICKER_IPS.forEach(ip => {
+    const list = STICKERS.filter(s => s.ip === ip.key);
+    if (!list.length) return;
+    const got = list.filter(s => owned.has(s.id)).length;
+    html += `<div class="repo-group">
+      <div class="repo-head">
+        <b>${ip.emoji} ${ip.name}</b>
+        <span>${got} / ${list.length}</span>
+      </div>
+      <div class="repo-grid">`;
+    list.forEach(s => {
+      const on = owned.has(s.id);
+      html += `<div class="repo-cell ${on ? 'on r-' + s.r : 'locked'}">
+        <img src="${stickerUrl(s)}" alt="" draggable="false">
+      </div>`;
+    });
+    html += `</div></div>`;
   });
 
-  document.getElementById('p5').style.width =
-    ((bookPage + 1) / curBook.pages.length * 100) + '%';
+  body.innerHTML = html || '<div class="lib-empty">贴纸还在路上</div>';
 
-  document.getElementById('pageNext').querySelector('span').textContent =
-    bookPage === curBook.pages.length - 1 ? '读完了' : '下一页';
-}
-
-function readPage() {
-  const p = curBook.pages[bookPage];
-  const sp = document.getElementById('pageSpeak');
-  // 结束页只有星星：夸她一句，不念那个符号
-  if (p.end) { sayUI('book_04', sp); return; }
-  playOne('book', `b${curBookNo}-${bookPage + 1}`, sp);
+  const total = state.stickers.length;
+  document.getElementById('repoStat').textContent = `已集 ${total} / ${STICKERS.length}`;
+  const left = PER_STICKER - (state.learnedTotal % PER_STICKER);
+  document.getElementById('repoSub').textContent =
+    total >= STICKERS.length ? '全都集齐啦' : `再学 ${left} 个字，多一张`;
 }
 
 /* ---------- 字库（家长用） ---------- */
 let libMarkMode = false;
-let libFilter = 'all';   // all | learned | todo
+let libFilter = 'all';
 
 function renderLib() {
   const learned = learnedSet();
@@ -864,7 +797,7 @@ function renderLib() {
     let list = all;
     if (libFilter === 'learned') list = all.filter(c => learned.has(c.id));
     if (libFilter === 'todo')    list = all.filter(c => !learned.has(c.id));
-    if (!list.length) return;          // 筛选后空的组直接不出现
+    if (!list.length) return;
     const done = all.filter(c => learned.has(c.id)).length;
     html += `<div class="lib-group"><div class="lib-group-head"><b>${g.id}. ${g.name}</b>`
           + `<span>${done} / ${all.length}</span></div><div class="lib-grid">`;
@@ -892,7 +825,6 @@ function bindLibGrid() {
         el.classList.add('learned');
       }
       save(); updateLibHead();
-      // 组头计数也要跟着变，重渲染一次最省事
       renderLib();
     } else {
       playOne('teach', id, null);
@@ -909,15 +841,14 @@ function updateLibHead() {
   document.querySelectorAll('.lib-tab').forEach(t => t.classList.toggle('on', t.dataset.f === libFilter));
 }
 
-/** 长按「已学 x / 100」1.5 秒清空全部进度，给"推倒重来"留个口子。
- *  不做成按钮，是怕她自己点掉。 */
+/** 长按「已学 x / 1000」1.5 秒清空进度。不做成按钮，是怕她自己点掉。 */
 function bindLibReset() {
   const el = document.getElementById('libStat');
   let t = null;
   const start = () => {
     t = setTimeout(() => {
-      if (confirm('清空全部学习进度？（已学记录和星星都会归零）')) {
-        state.learned = []; state.stars = 0; save();
+      if (confirm('清空全部学习进度和贴纸？')) {
+        state.learned = []; state.learnedTotal = 0; state.stickers = []; save();
         renderLib();
       }
     }, 1500);
@@ -958,7 +889,6 @@ function bind() {
     if (e.target.id !== 'btnStart' && !e.target.closest('#btnStart') && !e.target.closest('#dailyCtl')) startSession();
   };
 
-  // 每日练习数量
   $('dailyMinus').onclick = e => {
     e.stopPropagation();
     state.daily = Math.max(DAILY_MIN, state.daily - 1); save(); renderHome();
@@ -970,55 +900,39 @@ function bind() {
 
   // 第 1 步
   $('teachBack').onclick = () => { go('s-home'); renderHome(); };
-  $('teachNext').onclick = goSpeak;
+  $('teachNext').onclick = goWrite;
   $('teachSpeak').onclick = e => playOne('teach', sess.chars[sess.idx].id, e.currentTarget);
   $('bigChar').onclick = e => playOne('char', sess.chars[sess.idx].id, e.currentTarget);
   $('etymCard').onclick = () => playOne('teach', sess.chars[sess.idx].id, null);
 
   // 第 2 步
-  $('speakBack').onclick = goTeach;
-  $('speakNext').onclick = goWrite;
-  $('speakReplay').onclick = e => playSeq([['char', sess.chars[sess.idx].id]], e.currentTarget);
-  $('micBtn').onclick = () => {
-    if (recorder && recorder.state === 'recording') { stopRec(); return; }
-    if (recPlaying) { recAudio.pause(); recPlaying = false; }
-    startRec();
-  };
-  $('micAgain').onclick = () => { stopRecIfNeeded(); setMicIdle('点一下话筒，念给我听'); startRec(); };
-
-  // 第 3 步
-  $('writeBack').onclick = goSpeak;
+  $('writeBack').onclick = goTeach;
   $('writeSpeak').onclick = e => playOne('teach', sess.chars[sess.idx].id, e.currentTarget);
   $('writeClear').onclick = resetCanvas;
   $('writeNext').onclick = goQuiz;
 
-  // 第 4 步
+  // 第 3 步
   $('quizBack').onclick = goWrite;
   $('quizSpeak').onclick = () => {
     const c = sess.chars[sess.idx];
     playSeq([['ui','ask_03'], ['char', c.id]], $('quizSpeak'));
   };
 
+  // 第 4 步
+  $('findBack').onclick = goQuiz;
+  $('findSpeak').onclick = () => {
+    const c = sess.chars[sess.idx];
+    playSeq([['char', c.id], ['ui','find_01']], $('findSpeak'));
+  };
+
   // 完成
   $('doneHome').onclick = () => { go('s-home'); renderHome(); };
-  $('doneBook').onclick = () => openBook({ n: 1 });
+  $('doneRepo').onclick = openRepo;
+  $('giftClose').onclick = () => $('giftSheet').classList.remove('on');
 
-  // 小书
-  $('bookBack').onclick = () => { go('s-home'); renderHome(); };
-  $('pageSpeak').onclick = readPage;
-  $('bookPage').onclick = readPage;
-  $('pageNext').onclick = () => {
-    if (bookPage >= curBook.pages.length - 1) {
-      // 读完这一本：先夸她，再回书架。直接跳走会把语音打断。
-      if (!state.books.includes(curBookNo)) {
-        state.books.push(curBookNo); save();
-      }
-      sayUI('book_05', null);
-      setTimeout(() => { go('s-home'); renderHome(); }, 2200);
-      return;
-    }
-    bookPage++; renderPage(); setTimeout(readPage, 260);
-  };
+  // 贴纸本
+  $('repoTopBack').onclick = () => { go('s-home'); renderHome(); };
+  $('btnRepo').onclick = openRepo;
 
   // 字库
   bindLibGrid();
@@ -1043,21 +957,22 @@ function bind() {
   $('themeClose').onclick = () => $('themeSheet').classList.remove('on');
   $('btnSound').onclick = () => {
     audio.muted = !audio.muted;
-    recAudio.muted = audio.muted;
     $('btnSound').textContent = audio.muted ? '🔇' : '🔊';
   };
 
-  // 主题面板：除了直接绑定，再用委托兜一层。
-  // 手机上点不动有两个原因——按钮被挤出屏幕（已改样式），以及绑定没跑到。
+  // 面板：除了直接绑定，再用委托兜一层。
+  // 手机上点不动有两个原因——按钮被挤出屏幕，以及绑定没跑到。
   // 委托挂在 document 上，节点被重绘/替换也不会失效。
   document.addEventListener('click', e => {
-    const sheet = document.getElementById('themeSheet');
-    if (!sheet) return;
-    const hit = e.target.closest ? e.target.closest('#btnTheme, [data-close-sheet]') : null;
-    if (hit && hit.id === 'btnTheme') { sheet.classList.add('on'); return; }
-    if (hit) { sheet.classList.remove('on'); return; }
-    if (e.target === sheet) sheet.classList.remove('on');   // 点背板也能关
-  }, true);   // 捕获阶段：不怕子节点 stopPropagation
+    ['themeSheet', 'giftSheet'].forEach(id => {
+      const sheet = document.getElementById(id);
+      if (!sheet || !sheet.classList.contains('on')) return;
+      const hit = e.target.closest ? e.target.closest('#btnTheme, [data-close-sheet], .sheet-close') : null;
+      if (e.target === sheet) { sheet.classList.remove('on'); return; }
+      if (hit && hit.id === 'btnTheme') return;
+      if (hit && (hit.classList.contains('sheet-close'))) sheet.classList.remove('on');
+    });
+  }, true);
 
   // 描红
   bindCanvas();
@@ -1071,9 +986,8 @@ function bind() {
   });
 
   // 自检：这几个按钮是主流程的命门，任何一个没绑上都说明 bind() 中途断了。
-  // 之前就是这么静默失败的——界面上点不动，控制台里什么都看不到。
-  [['btnStart', '开始'], ['btnLib', '字库'], ['btnTheme', '换肤'],
-   ['writeNext', '写好了'], ['micBtn', '话筒']].forEach(([id, label]) => {
+  [['btnStart', '开始'], ['btnRepo', '贴纸本'], ['btnLib', '字库'], ['btnTheme', '换肤'],
+   ['writeNext', '写好了'], ['findSpeak', '找字喇叭']].forEach(([id, label]) => {
     const el = $(id);
     if (!el) window.__errors.push(`缺少元素 ${id}`);
     else if (typeof el.onclick !== 'function') window.__errors.push(`${label}按钮(${id})没有绑定事件`);

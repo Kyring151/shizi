@@ -232,29 +232,37 @@ body {
 }
 .btn-ghost:active { transform: scale(.96); }
 
-/* 书架 */
-.shelf { width: 100%; max-width: 1000px; flex: 0 0 auto; }
+/* 首页贴纸条（沿用书架的位置和横滑手感） */
+.shelf { width: 100%; max-width: 1000px; flex: 0 0 auto; cursor: pointer; }
 .shelf-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; padding-left: 4px; }
 .shelf-title { font-size: clamp(14px,2vh,17px); font-weight: 700; }
 .shelf-sub { font-size: clamp(11px,1.6vh,13px); color: var(--ink-soft); }
 .shelf-row { display: flex; gap: clamp(10px,1.6vw,18px); overflow-x: auto; padding: 3px 4px 10px;
   scrollbar-width: none; }
 .shelf-row::-webkit-scrollbar { display: none; }
-.book {
-  flex: 0 0 auto; width: clamp(96px,13vh,132px);
-  aspect-ratio: 3/4; border-radius: clamp(12px,1.8vh,18px);
-  display: flex; flex-direction: column; justify-content: flex-end;
-  padding: clamp(9px,1.4vh,14px);
-  font-size: clamp(12px,1.7vh,14px); font-weight: 700; color: #fff;
-  box-shadow: 0 8px 22px -6px rgba(0,0,0,.22);
-  cursor: pointer; position: relative; overflow: hidden;
+
+/* 贴纸卡片：首页横条和贴纸本共用 */
+.stick-card {
+  flex: 0 0 auto; width: clamp(72px,10vh,104px); aspect-ratio: 1;
+  border-radius: clamp(14px,2vh,20px);
+  background: var(--card); display: grid; place-items: center;
+  padding: 7%; position: relative; overflow: hidden;
+  box-shadow: 0 6px 18px -6px rgba(0,0,0,.18);
   transition: transform .16s cubic-bezier(.34,1.5,.64,1);
 }
-.book:active { transform: scale(.95); }
-.book.locked {
-  background: #fff !important; color: var(--ink-soft);
-  border: 2px dashed rgba(0,0,0,.12); box-shadow: none;
-  align-items: center; justify-content: center; font-size: 22px;
+.stick-card img { width: 100%; height: 100%; object-fit: contain; }
+.stick-card.empty {
+  background: rgba(255,255,255,.5); color: var(--ink-soft);
+  font-size: clamp(20px,3vh,28px); font-weight: 800;
+  border: 2px dashed rgba(0,0,0,.1); box-shadow: none;
+}
+/* 稀有度：靠边框区分，不写字——她还不识字 */
+.stick-card.r-SSR { box-shadow: 0 0 0 3px #F5B301, 0 8px 22px -6px rgba(245,179,1,.55); }
+.stick-card.r-SR  { box-shadow: 0 0 0 3px #B48BE8, 0 8px 22px -6px rgba(180,139,232,.45); }
+.stick-card.r-SSR::after, .stick-card.r-SR::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(140deg, rgba(255,255,255,.55), transparent 45%);
+  pointer-events: none;
 }
 
 /* ---------- 学习流程通用 ---------- */
@@ -367,6 +375,19 @@ body {
 
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(12px,2vw,26px); width: 100%; }
+
+/* 八选一：横屏 4×2，竖屏 2×4。
+   竖屏硬塞 4 列的话每格只剩 90px，字号掉到 40px 以下，5 岁的孩子看不清。 */
+.options.opts-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.options.opts-8 .opt {
+  aspect-ratio: 1; font-size: min(9vh, 76px);
+  border-radius: clamp(16px,2.4vh,26px);
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .options.opts-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .options.opts-8 .opt { aspect-ratio: 1.75/1; font-size: min(8.5vh, 62px); }
+}
+
 .opt {
   aspect-ratio: 1.52/1; border: none; cursor: pointer; font-family: inherit;
   background: var(--card); color: var(--ink);
@@ -951,4 +972,101 @@ body {
   /* 选项：小一点，一屏放得下 */
   .opt { font-size: min(11vh, 84px); border-radius: 20px; }
   .quiz-ask { font-size: 13px; }
+}
+
+/* ==========================================================================
+   本轮新增：句中找字 / 贴纸本 / 贴纸掉落
+   ========================================================================== */
+
+/* 识字用楷体。黑体的一横一竖是等宽的，楷体才有起笔收笔，
+   跟她描红时的笔形对得上，也跟小学课本一致。iOS 是 Kaiti SC，Windows 是 KaiTi。 */
+:root { --kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "BiauKai", "Songti SC", serif; }
+.big-char, .grid-char, .opt, .find-char, .lib-char, .speak-char { font-family: var(--kai); }
+
+/* ---------- 第 4 步：句子里找字 ---------- */
+.find-wrap { display: flex; flex-direction: column; align-items: center;
+  gap: clamp(16px,3vh,30px); width: 100%; max-width: 1000px; }
+
+.find-ask { display: flex; align-items: center; gap: clamp(10px,1.6vw,18px);
+  background: var(--card); border-radius: 999px;
+  padding: clamp(9px,1.5vh,14px) clamp(18px,2.4vw,28px);
+  box-shadow: 0 10px 30px -8px rgba(0,0,0,.13);
+  font-size: clamp(14px,2vh,18px); font-weight: 600; color: var(--ink-soft); }
+.find-ask .speaker { width: clamp(44px,6.4vh,56px); height: clamp(44px,6.4vh,56px);
+  font-size: clamp(20px,3vh,26px); box-shadow: none; background: transparent; }
+
+/* 一句话拆成一个个可点的方块。字数越多字越小，尽量排在一行里。 */
+.find-sentence { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: clamp(6px,1vw,12px); width: 100%; }
+.find-char {
+  border: none; cursor: pointer;
+  background: var(--card); color: var(--ink);
+  font-size: min(calc(82vw / var(--chars, 6) * 0.8), 8vh, 68px);
+  font-weight: 600; line-height: 1;
+  padding: clamp(6px,1.2vh,12px) clamp(8px,1.4vw,16px);
+  border-radius: clamp(12px,2vh,20px);
+  box-shadow: 0 5px 0 rgba(0,0,0,.06), 0 10px 24px -10px rgba(0,0,0,.16);
+  transition: transform .1s, box-shadow .1s, background .2s, opacity .2s;
+}
+.find-char:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.06); }
+.find-char.correct { background: var(--ok); color: #fff;
+  animation: correctPop .5s cubic-bezier(.34,1.6,.64,1); }
+.find-char.wrong { animation: shake .42s; }
+.find-char.dim { opacity: .3; }
+.find-punc { color: var(--ink-soft); opacity: .55;
+  font-size: min(calc(82vw / var(--chars, 6) * 0.55), 6vh, 46px); }
+
+/* ---------- 贴纸本 ---------- */
+.repo-body { flex: 1; min-height: 0; overflow-y: auto; width: 100%;
+  max-width: 1100px; margin: 0 auto; padding: 4px 4px 32px;
+  -webkit-overflow-scrolling: touch; }
+.repo-group { margin-bottom: clamp(16px,2.6vh,26px); }
+.repo-head { display: flex; align-items: baseline; justify-content: space-between;
+  padding: 0 6px 8px; font-size: clamp(13px,1.9vh,16px); }
+.repo-head b { font-weight: 700; }
+.repo-head span { font-size: clamp(11px,1.6vh,13px); color: var(--ink-soft); }
+
+.repo-grid { display: grid; gap: clamp(8px,1.2vw,14px);
+  grid-template-columns: repeat(auto-fill, minmax(clamp(72px,9vh,104px), 1fr)); }
+.repo-cell {
+  aspect-ratio: 1; border-radius: clamp(12px,1.8vh,18px);
+  background: var(--card); display: grid; place-items: center; padding: 8%;
+  box-shadow: 0 5px 16px -6px rgba(0,0,0,.14);
+  position: relative; overflow: hidden;
+  transition: transform .18s cubic-bezier(.34,1.5,.64,1);
+}
+.repo-cell img { width: 100%; height: 100%; object-fit: contain; }
+/* 没解锁的压成纯黑剪影：轮廓还在，认不出是谁，正好是"还没拿到"的感觉 */
+.repo-cell.locked { background: rgba(255,255,255,.45); box-shadow: none;
+  border: 2px dashed rgba(0,0,0,.08); }
+.repo-cell.locked img { filter: brightness(0); opacity: .15; }
+.repo-cell.on.r-SSR { box-shadow: 0 0 0 3px #F5B301, 0 8px 22px -6px rgba(245,179,1,.5); }
+.repo-cell.on.r-SR  { box-shadow: 0 0 0 3px #B48BE8, 0 8px 22px -6px rgba(180,139,232,.4); }
+
+/* ---------- 贴纸掉落 ---------- */
+.done-gift { margin-top: 4px; min-height: 0; }
+.gift-inline { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.gift-inline .stick-card { animation: giftPop .6s cubic-bezier(.34,1.6,.64,1) both; }
+@keyframes giftPop {
+  0%   { transform: scale(.2) rotate(-16deg); opacity: 0; }
+  70%  { transform: scale(1.12) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+.gift-tip { font-size: clamp(12px,1.8vh,15px); color: var(--ink-soft); font-weight: 600; }
+
+.gift-panel { max-width: min(560px, 90vw); }
+.gift-title { font-size: clamp(18px,2.8vh,24px); font-weight: 800; text-align: center;
+  margin-bottom: clamp(12px,2vh,20px); }
+.gift-list { display: flex; gap: clamp(14px,2.4vw,26px); justify-content: center;
+  flex-wrap: wrap; margin-bottom: clamp(16px,2.6vh,24px); }
+.gift-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.stick-card.big { width: clamp(96px,14vh,140px); animation: giftPop .6s cubic-bezier(.34,1.6,.64,1) both; }
+.gift-ip { font-size: clamp(11px,1.6vh,13px); color: var(--ink-soft); font-weight: 600; }
+
+/* 窄屏：句子里字多的时候缩一点，别把两句挤成三行 */
+@media (max-width: 560px) {
+  .find-char { font-size: min(calc(86vw / var(--chars, 6) * 0.78), 7vh, 54px);
+    padding: 6px 9px; border-radius: 12px; }
+  .find-punc { font-size: min(calc(86vw / var(--chars, 6) * 0.52), 5vh, 34px); }
+  .repo-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
 }
