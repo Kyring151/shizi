@@ -540,6 +540,7 @@ body {
 }
 
 /* 认字页字源卡角贴 */
+/* 角贴贴在卡片右上角。标签文案要短（两字），否则会被它压住 */
 .sticker-corner {
   width: clamp(56px, 8vh, 92px);
   right: clamp(-16px, -1.2vw, -8px);
