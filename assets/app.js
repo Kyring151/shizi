@@ -688,6 +688,26 @@ function grantStickers(n) {
   return got;
 }
 
+/** 撒彩纸。函数名不能叫 confetti —— 页面里有个 id="confetti" 的容器，
+ *  同名会变成那个 div，setTimeout 拿到 DOM 元素会报 SyntaxError，
+ *  表面看只是"没撒纸"，实际在控制台留了一条错误。 */
+function burstConfetti() {
+  const box = document.getElementById('confetti');
+  const colors = ['#FFC93C','#F0819F','#5BA9D9','#4CC38A','#9463D4','#FF9F4A'];
+  for (let i = 0; i < 46; i++) {
+    const d = document.createElement('div');
+    d.className = 'conf';
+    d.style.left = (Math.random() * 100) + 'vw';
+    d.style.top = (-10 - Math.random() * 20) + 'vh';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+    d.style.animationDelay = (Math.random() * 0.5) + 's';
+    d.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    box.appendChild(d);
+    setTimeout(() => d.remove(), 4200);
+  }
+}
+
 function goDone() {
   go('s-done');
   const n = sess.chars.length;
@@ -723,7 +743,7 @@ function goDone() {
     setTimeout(() => s.classList.add('on'), 260 + i * 260);
   });
   setTimeout(() => playSeq([['ui','end_01'], ['ui','end_05']], null), 200);
-  setTimeout(confetti, 300);
+  setTimeout(burstConfetti, 300);
 
   // 有新贴纸就弹出来给她看，没有就安静收尾
   if (got.length) setTimeout(() => openGift(got), 1100);

@@ -243,7 +243,7 @@ body {
 
 /* 贴纸卡片：首页横条和贴纸本共用 */
 .stick-card {
-  flex: 0 0 auto; width: clamp(72px,10vh,104px); aspect-ratio: 1;
+  flex: 0 0 auto; width: clamp(68px,8.5vh,96px); aspect-ratio: 1;
   border-radius: clamp(14px,2vh,20px);
   background: var(--card); display: grid; place-items: center;
   padding: 7%; position: relative; overflow: hidden;
@@ -1026,8 +1026,11 @@ body {
 .repo-head b { font-weight: 700; }
 .repo-head span { font-size: clamp(11px,1.6vh,13px); color: var(--ink-soft); }
 
-.repo-grid { display: grid; gap: clamp(8px,1.2vw,14px);
-  grid-template-columns: repeat(auto-fill, minmax(clamp(72px,9vh,104px), 1fr)); }
+/* 列宽写死，不用 1fr 拉伸：各组张数不同（10/12/13/14），
+   用 1fr 的话 10 张那组每格会被撑大，14 张那组缩水，同一页里大小不一。 */
+.repo-grid { display: grid; gap: clamp(6px,0.9vw,11px);
+  grid-template-columns: repeat(auto-fill, clamp(62px,8vh,90px));
+  justify-content: start; }
 .repo-cell {
   aspect-ratio: 1; border-radius: clamp(12px,1.8vh,18px);
   background: var(--card); display: grid; place-items: center; padding: 8%;
@@ -1036,10 +1039,11 @@ body {
   transition: transform .18s cubic-bezier(.34,1.5,.64,1);
 }
 .repo-cell img { width: 100%; height: 100%; object-fit: contain; }
-/* 没解锁的压成纯黑剪影：轮廓还在，认不出是谁，正好是"还没拿到"的感觉 */
-.repo-cell.locked { background: rgba(255,255,255,.45); box-shadow: none;
-  border: 2px dashed rgba(0,0,0,.08); }
-.repo-cell.locked img { filter: brightness(0); opacity: .15; }
+/* 没解锁的压成纯黑剪影：轮廓还在、认不出是谁，正好是"还没拿到"的感觉。
+   0.15 太淡了，在浅色底上几乎看不见，提到 0.3 才有"影子"的份量。 */
+.repo-cell.locked { background: rgba(255,255,255,.5); box-shadow: none;
+  border: 2px dashed rgba(0,0,0,.09); }
+.repo-cell.locked img { filter: brightness(0); opacity: .38; }
 .repo-cell.on.r-SSR { box-shadow: 0 0 0 3px #F5B301, 0 8px 22px -6px rgba(245,179,1,.5); }
 .repo-cell.on.r-SR  { box-shadow: 0 0 0 3px #B48BE8, 0 8px 22px -6px rgba(180,139,232,.4); }
 
