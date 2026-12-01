@@ -113,12 +113,24 @@ function clearWrong(id) {
 }
 
 /** 连续打卡：今天第一次学完才 +1。昨天的能接上就累加，断了从 1 重新数 */
+let streakPopPending = false;
 function bumpStreak() {
   const t = dayStr();
   if (state.streak.last === t) return;
   state.streak.n = state.streak.last === dayShift(-1) ? (state.streak.n || 0) + 1 : 1;
   state.streak.last = t;
   save();
+  // 打卡那一下的弹跳留到回首页再播——完成页看不到这枚火苗
+  streakPopPending = true;
+}
+
+/** 火苗点亮时弹一下，把视线拽过去 */
+function popStreak(el) {
+  if (!el) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+  setTimeout(() => el.classList.remove('pop'), 700);
 }
 
 /** 火苗：今天学过是亮的；昨天也没学，连续天数就断了，显示 0 */
@@ -128,8 +140,20 @@ function renderStreak() {
   const doneToday = state.streak.last === dayStr();
   const broken = state.streak.last && state.streak.last !== dayStr() && state.streak.last !== dayShift(-1);
   if (broken && state.streak.n) { state.streak.n = 0; save(); }
-  document.getElementById('streakNum').textContent = doneToday || !broken ? (state.streak.n || 0) : 0;
+  const n = doneToday || !broken ? (state.streak.n || 0) : 0;
+  document.getElementById('streakNum').textContent = n;
   el.classList.toggle('on', doneToday);
+
+  // 七天小点：连续天数从右往左亮。今天没打卡就一个都不亮，
+  // 免得出现"数字是 0 但点还亮着"这种自相矛盾的画面。
+  const dots = document.getElementById('streakDots');
+  if (dots) {
+    if (dots.children.length !== 7) dots.innerHTML = '<i></i>'.repeat(7);
+    const lit = doneToday ? Math.min(n, 7) : 0;
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i >= 7 - lit));
+  }
+
+  if (streakPopPending && doneToday) { streakPopPending = false; popStreak(el); }
 }
 
 function save() {
@@ -211,6 +235,16 @@ function applyTheme(key) {
   buildDecor();
   mountStickers(key);
   document.getElementById('avatar').textContent = (THEMES[key] || {}).cast || '🐰';
+  paintSkinDock(key);
+}
+
+/** 首页右侧那块皮肤牌：换成当前主题的 emoji + 三色盘 */
+function paintSkinDock(key) {
+  const t = THEMES[key] || {};
+  const emo = document.getElementById('skinEmoji');
+  if (emo) emo.textContent = t.emoji || '🎨';
+  const pal = document.getElementById('skinPal');
+  if (pal) [...pal.children].forEach((i, n) => { i.style.background = (t.pal || [])[n] || '#fff'; });
 }
 
 /** 装饰贴纸挂载。素材不够时逐级降级到 emoji，界面不会开天窗。 */
@@ -1146,8 +1180,10 @@ function bind() {
   };
   bindLibReset();
 
-  // 主题 / 声音
-  $('btnTheme').onclick = () => $('themeSheet').classList.add('on');
+  // 主题 / 声音：皮肤主入口在首页右侧，窄屏用顶栏那个兜底
+  const openTheme = () => $('themeSheet').classList.add('on');
+  $('btnTheme').onclick = openTheme;
+  $('btnThemeMini').onclick = openTheme;
   $('themeClose').onclick = () => $('themeSheet').classList.remove('on');
   $('btnSound').onclick = () => {
     audio.muted = !audio.muted;
@@ -1180,8 +1216,9 @@ function bind() {
   });
 
   // 自检：这几个按钮是主流程的命门，任何一个没绑上都说明 bind() 中途断了。
-  [['btnStart', '开始'], ['btnRepo', '贴纸本'], ['btnLib', '字库'], ['btnTheme', '换肤'],
-   ['writeNext', '写好了'], ['findSpeak', '找字喇叭']].forEach(([id, label]) => {
+  [['btnStart', '开始'], ['btnRepo', '贴纸本'], ['btnLib', '字库'], ['btnTheme', '皮肤'],
+   ['btnThemeMini', '皮肤(窄屏)'], ['writeNext', '写好了'], ['findSpeak', '找字喇叭']]
+    .forEach(([id, label]) => {
     const el = $(id);
     if (!el) window.__errors.push(`缺少元素 ${id}`);
     else if (typeof el.onclick !== 'function') window.__errors.push(`${label}按钮(${id})没有绑定事件`);

@@ -649,7 +649,8 @@ body {
 }
 .sheet-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
 .sheet-sub { font-size: 13px; color: var(--ink-soft); margin-bottom: 20px; }
-.theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+/* 9 套皮肤刚好 3×3，比 auto-fit 排成 4+4+1 干净 */
+.theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .theme-item {
   border-radius: 16px; padding: 14px 12px; cursor: pointer;
   border: 2.5px solid transparent; transition: .15s;
@@ -1076,7 +1077,6 @@ body {
 
 /* 主题面板在横屏手机上会顶出屏幕，让它自己滚 */
 .sheet-panel { max-height: 88dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.theme-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
 
 
 /* ==========================================================================
@@ -1253,52 +1253,161 @@ body {
 }
 
 /* ---------- 连续打卡 ----------
-   放在首页最顶端正中。参考多邻国那个火苗：一个图标 + 数字，
-   今天学完点亮（主题色底 + 金色火苗 + 微光），没学就是灰的。
+   放在首页最顶端正中。参考多邻国那枚火苗，但做得更重：
+   金色圆盘托着火 + 大号数字 + 下面一排七天小点。
+   今天学完点亮（主题色底 + 金色光晕 + 呼吸），没学就是灰的。
    不用写文字，家长看得懂，孩子也不用认字。 */
 .streak-row {
-  flex: 0 0 auto; display: flex; justify-content: center; align-items: center;
-  padding: 2px 0 clamp(4px,1vh,8px);
+  flex: 0 0 auto; display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  gap: clamp(6px, 1vh, 10px);
+  padding: clamp(2px,.5vh,4px) 0 clamp(6px,1.1vh,10px);
 }
+/* 没打卡也不许"消失"：白底 + 一圈淡金光，远看就知道这里有个打卡奖章 */
 .streak {
-  display: inline-flex; align-items: center; gap: 7px;
+  display: inline-flex; align-items: center; gap: clamp(9px,1.3vh,14px);
   border: none; cursor: default; font-family: inherit;
-  padding: clamp(6px,1vh,8px) clamp(13px,1.8vw,18px);
+  padding: clamp(4px,.7vh,6px) clamp(20px,2.4vw,30px) clamp(4px,.7vh,6px) clamp(4px,.7vh,6px);
   border-radius: 999px;
-  background: rgba(255,255,255,.68);
-  box-shadow: 0 3px 12px -6px rgba(0,0,0,.25), inset 0 0 0 1.5px rgba(0,0,0,.055);
+  background: rgba(255,255,255,.86);
+  box-shadow: 0 0 0 2px rgba(255,176,32,.42),
+              0 10px 24px -14px rgba(0,0,0,.55),
+              inset 0 0 0 2px rgba(0,0,0,.04);
   transition: background .35s, box-shadow .35s, transform .3s;
 }
-.streak svg {
-  width: clamp(21px,2.9vh,25px); height: clamp(21px,2.9vh,25px);
-  fill: #9FA9B7; transition: fill .35s, filter .35s;
+.streak-disc {
+  width: clamp(40px,6vh,54px); height: clamp(40px,6vh,54px);
+  border-radius: 50%; flex: 0 0 auto;
+  display: grid; place-items: center;
+  background: linear-gradient(160deg,#F4F7FB,#D8E0EA);
+  box-shadow: inset 0 -2px 5px rgba(0,0,0,.08);
+  transition: background .35s, box-shadow .35s;
+}
+.streak-disc svg {
+  width: 64%; height: 64%;
+  fill: #A6B0BE; transition: fill .35s, filter .35s;
 }
 .streak b {
-  font-size: clamp(14px,2vh,17px); font-weight: 800;
-  color: var(--ink-soft); font-variant-numeric: tabular-nums;
-  transition: color .35s;
+  font-size: clamp(27px,4.2vh,38px); font-weight: 900; line-height: 1;
+  letter-spacing: -.035em; font-variant-numeric: tabular-nums;
+  color: #8A94A4; transition: color .35s;
+}
+/* 七天小点：今天没打卡时全是灰的，不留"虚假进度" */
+.streak-dots { display: flex; gap: clamp(5px,.8vh,7px); }
+.streak-dots i {
+  width: clamp(6px,.9vh,8px); height: clamp(6px,.9vh,8px);
+  border-radius: 50%; background: rgba(0,0,0,.13);
+  transition: background .3s, transform .3s, box-shadow .3s;
+}
+.streak-dots i.on {
+  background: #FFB020; transform: scale(1.2);
+  box-shadow: 0 0 7px rgba(255,176,32,.8);
 }
 /* 今天打过卡 */
 .streak.on {
-  box-shadow: 0 8px 20px -8px rgba(0,0,0,.45), inset 0 0 0 1.5px rgba(255,255,255,.25);
   background-image: linear-gradient(158deg, var(--btn-a, var(--primary)) 0%, var(--btn-b, var(--primary)) 100%);
-  box-shadow: 0 8px 20px -8px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.35) inset;
+  /* 静态光晕兜底：弹跳动画期间动画会被 .pop 顶掉，不能只剩一圈细边 */
+  box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 0 5px rgba(255,190,60,.55),
+              0 12px 28px -12px rgba(0,0,0,.5), 0 0 34px rgba(255,180,40,.5);
+  animation: streakGlow 2.8s ease-in-out infinite;
 }
-.streak.on svg {
-  fill: #FFD24A;
-  filter: drop-shadow(0 0 5px rgba(255,196,64,.85));
-  animation: flamePulse 2.4s ease-in-out infinite;
+.streak.on .streak-disc {
+  background: radial-gradient(circle at 36% 26%, #FFFFFF 0%, #FFF4D2 62%, #FFE2A6 100%);
+  box-shadow: 0 3px 14px rgba(255,150,20,.7), inset 0 -2px 6px rgba(230,140,20,.25);
 }
-.streak.on b { color: #fff; }
+.streak.on .streak-disc svg {
+  fill: #FF8A16;
+  filter: drop-shadow(0 1px 1px rgba(200,80,0,.35));
+  animation: flamePulse 2.2s ease-in-out infinite;
+}
+.streak.on b { color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.18); }
+/* 白圈 + 金圈 + 落影，叠出"发光奖章"的层次 */
+@keyframes streakGlow {
+  0%,100% {
+    box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 0 0 5px rgba(255,190,60,.45),
+                0 12px 28px -12px rgba(0,0,0,.55), 0 0 26px rgba(255,180,40,.35);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(255,255,255,.95), 0 0 0 7px rgba(255,200,80,.75),
+                0 12px 28px -10px rgba(0,0,0,.5), 0 0 46px rgba(255,180,40,.75);
+  }
+}
 @keyframes flamePulse {
   0%,100% { transform: scale(1); }
   50%     { transform: scale(1.12) rotate(-3deg); }
 }
-.streak.pop { animation: streakPop .55s cubic-bezier(.34,1.6,.64,1); }
+.streak.pop { animation: streakPop .6s cubic-bezier(.34,1.6,.64,1); }
 @keyframes streakPop {
   0%   { transform: scale(.7); }
-  60%  { transform: scale(1.14); }
+  60%  { transform: scale(1.12); }
   100% { transform: scale(1); }
+}
+
+/* ---------- 皮肤仓库（首页右侧悬浮牌） ----------
+   换皮肤是这个应用除识字之外最常被翻的东西，所以不给它一个角落图标：
+   直接挂在首页右边缘、垂直居中，做成一块能按下去的立体牌。
+   牌面配色跟着当前主题走，孩子不看字也能认出"这是我现在的皮肤"。 */
+.skin-dock {
+  position: absolute; z-index: 6;
+  right: clamp(8px, 1.3vw, 18px);
+  top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center;
+}
+.skin-btn {
+  position: relative;
+  width: clamp(86px, 13vh, 120px);
+  height: clamp(86px, 13vh, 120px);
+  border: none; cursor: pointer; padding: 0;
+  border-radius: clamp(26px, 3.8vh, 38px);
+  background-color: var(--primary);
+  background-image: linear-gradient(155deg, var(--btn-a, var(--primary)) 0%, var(--btn-b, var(--primary)) 100%);
+  box-shadow: 0 10px 0 -1px var(--primary-dark),
+              0 20px 38px -16px rgba(0,0,0,.6),
+              inset 0 2px 0 rgba(255,255,255,.45);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(5px,.9vh,9px);
+  transition: transform .14s, box-shadow .14s;
+  -webkit-tap-highlight-color: transparent;
+}
+.skin-btn:active {
+  transform: translateY(5px);
+  box-shadow: 0 4px 0 -1px var(--primary-dark),
+              0 10px 20px -12px rgba(0,0,0,.5),
+              inset 0 2px 0 rgba(255,255,255,.45);
+}
+.skin-emoji {
+  font-size: clamp(34px, 5.6vh, 50px); line-height: 1;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.22));
+  animation: skinFloat 3.6s ease-in-out infinite;
+}
+@keyframes skinFloat {
+  0%,100% { transform: translateY(0) rotate(-3deg); }
+  50%     { transform: translateY(-4px) rotate(3deg); }
+}
+.skin-pal { display: flex; gap: 4px; }
+.skin-pal i {
+  width: clamp(7px,1vh,9px); height: clamp(7px,1vh,9px);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.85), 0 1px 3px rgba(0,0,0,.18);
+}
+/* 右上角那颗星：一直轻轻闪，用来把视线拽过去 */
+.skin-spark {
+  position: absolute; top: clamp(-14px,-1.6vh,-8px); right: clamp(-12px,-1.4vh,-6px);
+  font-size: clamp(15px,2.2vh,21px); pointer-events: none;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.2));
+  animation: sparkTwinkle 2.6s ease-in-out infinite;
+}
+@keyframes sparkTwinkle {
+  0%,100% { transform: scale(1) rotate(-8deg); opacity: .9; }
+  50%     { transform: scale(1.28) rotate(10deg); opacity: 1; }
+}
+
+/* 窄屏（手机）右侧没地方挂牌子，退回顶栏那个 🎨 */
+@media (max-width: 699px) {
+  .skin-dock { display: none; }
+}
+@media (min-width: 700px) {
+  #btnThemeMini { display: none; }
 }
 
 /* ---------- 出题来源（学新字 / 复习错字） ---------- */
@@ -1331,6 +1440,9 @@ body {
 
 /* 窄屏：火苗和顶栏挤在一起时会顶到进度条，压一压间距 */
 @media (max-width: 560px) {
-  .streak-row { padding: 0 0 4px; }
-  .streak { padding: 5px 12px; }
+  .streak-row { padding: 0 0 4px; gap: 3px; }
+  .streak { padding: 3px 13px 3px 3px; }
+  .streak-disc { width: 28px; height: 28px; }
+  .streak b { font-size: 20px; }
+  .streak-dots i { width: 5px; height: 5px; }
 }
