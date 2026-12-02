@@ -947,9 +947,11 @@ function goDone() {
   const n2 = pendingStickers();
   const got = grantStickers(n2);
   const gift = document.getElementById('doneGift');
+  lastGiftCount = got.length;
+  // 有掉落时这里什么都不放。贴纸只从礼盒里开出来——
+  // 完成页先露一次脸、礼盒里再露一次，等于把同一个惊喜说了两遍。
   if (got.length) {
-    gift.innerHTML = `<div class="gift-inline">${got.map(s =>
-      `<div class="stick-card r-${s.r}"><img src="${stickerUrl(s)}" alt="" draggable="false"></div>`).join('')}</div>`;
+    gift.innerHTML = '';
   } else {
     const left = PER_STICKER - (state.learnedTotal % PER_STICKER);
     gift.innerHTML = `<div class="gift-tip">再学 ${left} 个字，就有一张新贴纸</div>`;
@@ -963,8 +965,11 @@ function goDone() {
   setTimeout(() => playSeq([['ui','end_01'], ['ui','end_05']], null), 200);
   setTimeout(burstConfetti, 300);
 
-  // 有新贴纸就弹出来给她看，没有就安静收尾
-  if (got.length) setTimeout(() => openGift(got), 1100);
+  // 有新贴纸就弹礼盒。留点时间让她先看完三颗星和进度，别一上来就盖住。
+  // 她要是等不及先点了回首页，礼盒就不再补弹——贴纸已经入账，去贴纸本里看。
+  if (got.length) setTimeout(() => {
+    if (document.getElementById('s-done').classList.contains('on')) openGift(got);
+  }, 1300);
 }
 
 /* ---------- 礼盒 ----------
@@ -977,7 +982,7 @@ const RARITY = {
   SR:  { tag: 'SS',  cls: 's2' },
   SSR: { tag: 'SSS', cls: 's3' },
 };
-let giftQueue = [], giftIdx = 0;
+let giftQueue = [], giftIdx = 0, lastGiftCount = 0;
 
 function openGift(list) {
   giftQueue = list.slice();
@@ -985,6 +990,17 @@ function openGift(list) {
   showGiftBox();
   document.getElementById('giftSheet').classList.add('on');
   setTimeout(() => sayUI('sticker_01', null), 260);
+}
+
+/** 关礼盒。收完在完成页留一行字当回执，免得她以为东西没落袋 */
+function closeGift() {
+  document.getElementById('giftSheet').classList.remove('on');
+  const gift = document.getElementById('doneGift');
+  const done = document.getElementById('s-done');
+  if (gift && lastGiftCount && done && done.classList.contains('on')) {
+    gift.innerHTML = `<div class="gift-tip">已收下 ${lastGiftCount} 张新贴纸</div>`;
+  }
+  lastGiftCount = 0;
 }
 
 /** 第一幕：盒子。每次开下一张都退回这一幕 */
@@ -1227,7 +1243,7 @@ function bind() {
   // 完成
   $('doneHome').onclick = () => { go('s-home'); renderHome(); };
   $('doneRepo').onclick = openRepo;
-  $('giftClose').onclick = () => $('giftSheet').classList.remove('on');
+  $('giftClose').onclick = closeGift;
   $('giftBoxBtn').onclick = revealGift;
   $('giftNext').onclick = () => { giftIdx++; showGiftBox(); };
 
@@ -1284,9 +1300,11 @@ function bind() {
       const sheet = document.getElementById(id);
       if (!sheet || !sheet.classList.contains('on')) return;
       const hit = e.target.closest ? e.target.closest('#btnTheme, [data-close-sheet], .sheet-close') : null;
-      if (e.target === sheet) { sheet.classList.remove('on'); return; }
       if (hit && hit.id === 'btnTheme') return;
-      if (hit && (hit.classList.contains('sheet-close'))) sheet.classList.remove('on');
+      // 礼盒走 closeGift，因为关掉之后还要在完成页补一行回执
+      const off = () => (id === 'giftSheet' ? closeGift() : sheet.classList.remove('on'));
+      if (e.target === sheet) return off();
+      if (hit && hit.classList.contains('sheet-close')) return off();
     });
   }, true);
 

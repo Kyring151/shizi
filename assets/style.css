@@ -710,12 +710,19 @@ body {
   animation-delay: -1.6s;
 }
 
-/* 完成页大贴纸 */
+/* 完成页贴纸：挂屏幕右上角，不进内容区。
+   原来挂在 done-wrap 上、230px 大，正好压住第三颗星——
+   给完表扬又挡住表扬，很不划算。 */
 .sticker-done {
-  width: clamp(120px, 20vh, 230px);
-  top: clamp(-54px, -5vh, -28px);
-  right: clamp(-30px, -2vw, -12px);
+  position: fixed;
+  width: clamp(76px, 11.5vh, 122px);
+  top: clamp(12px, 2vh, 26px);
+  right: clamp(12px, 1.8vw, 30px);
   --rot: 8deg;
+}
+/* 窄屏四面都紧，这块纯装饰直接撤掉 */
+@media (max-width: 720px) {
+  .sticker-done { display: none; }
 }
 
 /* 认字页字源卡角贴 */
@@ -1124,7 +1131,6 @@ body {
   .sticker-corner { right: 2px; top: -8px; width: 48px; }
   .sticker-hero-l { width: 84px; left: -8px; bottom: -10px; }
   .sticker-hero-r { width: 64px; right: -6px; top: -14px; }
-  .sticker-done { width: 110px; top: -34px; right: -6px; }
 
   /* 选项：小一点，一屏放得下 */
   .opt { font-size: min(11vh, 84px); border-radius: 20px; }
@@ -1249,10 +1255,10 @@ body {
 .stick-cap { font-size: clamp(14px,2.1vh,18px); font-weight: 700; color: var(--ink-soft); }
 .stick-panel .btn-main { width: 100%; }
 
-/* ---------- 贴纸掉落 ---------- */
+/* ---------- 贴纸掉落 ----------
+   完成页这里的空位只放两句话之一：还没有新贴纸时的“再学 X 个”，
+   或者收下礼盒后的回执。贴纸本身只在礼盒里出现，不提前露脸。 */
 .done-gift { margin-top: 4px; min-height: 0; }
-.gift-inline { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-.gift-inline .stick-card { animation: giftPop .6s cubic-bezier(.34,1.6,.64,1) both; }
 @keyframes giftPop {
   0%   { transform: scale(.2) rotate(-16deg); opacity: 0; }
   70%  { transform: scale(1.12) rotate(4deg); opacity: 1; }
