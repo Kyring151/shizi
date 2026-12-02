@@ -1655,6 +1655,24 @@ body {
 .btn-main:disabled {
   opacity: .45; box-shadow: none; transform: translateY(4px); cursor: default;
 }
+/* 笔画没描完的「写好了」：灰成一个"还差 N 笔"的进度牌。
+   不用 disabled 属性——她在上面点一下会有抖动和一句"慢慢来"，
+   比一个完全没反应的按钮更像有人陪着她。 */
+.btn-main.locked {
+  background-image: none;
+  background-color: rgba(0,0,0,.10);
+  color: rgba(0,0,0,.44);
+  box-shadow: 0 6px 0 rgba(0,0,0,.07);
+  cursor: default;
+}
+.btn-main.locked:active { transform: none; box-shadow: 0 6px 0 rgba(0,0,0,.07); }
+.btn-main.shake { animation: btnShake .44s cubic-bezier(.36,.07,.19,.97); }
+@keyframes btnShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-7px); }
+  45%      { transform: translateX(6px); }
+  70%      { transform: translateX(-3px); }
+}
 
 /* 窄屏：火苗和顶栏挤在一起时会顶到进度条，压一压间距 */
 @media (max-width: 560px) {

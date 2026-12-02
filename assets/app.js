@@ -686,7 +686,7 @@ async function loadStrokes(id) {
 }
 
 function resetGuide(c) {
-  wg = { id: c.id, data: null, step: 0, trail: [], ready: false, failed: false };
+  wg = { id: c.id, data: null, step: 0, trail: [], ready: false, failed: false, tries: 0 };
   paintGuide(c);
   loadStrokes(c.id).then(d => {
     if (wg.id !== c.id) return;    // 这期间她已经翻到下一个字了
@@ -697,6 +697,24 @@ function resetGuide(c) {
   });
 }
 
+/** 这个字的笔画是不是都描完了。"写好了"按钮看它决定能不能点。
+ *  拿不到笔顺数据就放行——不能因为一次网络失败把她锁死在写字页。 */
+function writeReady() {
+  if (!wg.ready || !wg.data) return true;
+  return wg.step >= wg.data.s.length;
+}
+
+/** 按钮跟着笔画进度走：没写完是灰的，上面写"还差 N 笔"。 */
+function updateWriteBtn() {
+  const btn = $('writeNext');
+  if (!btn) return;
+  const total = (wg.ready && wg.data) ? wg.data.s.length : 0;
+  const ok = writeReady();
+  btn.classList.toggle('locked', !ok);
+  const label = btn.querySelector('span');
+  if (label) label.textContent = ok ? '写好了' : `还差 ${Math.max(0, total - wg.step)} 笔`;
+}
+
 /** 画三层：全部笔画的淡底 → 已完成的 → 当前这一笔（含起笔点和走向线）
  *
  *  字体底字（gridChar）只在拿不到笔顺数据时才出来。加载中什么都不显示——
@@ -705,17 +723,23 @@ function resetGuide(c) {
 function paintGuide(c) {
   const svg = $('gridSvg'), ghost = $('gridChar');
   if (!svg || !ghost) return;
-
-  if (wg.failed) {
-    svg.style.display = 'none';
-    ghost.hidden = false;
-    ghost.textContent = (c && c.ch) || '';
-    return;
+  try {
+    if (wg.failed) {
+      svg.style.display = 'none';
+      ghost.hidden = false;
+      ghost.textContent = (c && c.ch) || '';
+      return;
+    }
+    ghost.hidden = true;
+    if (!wg.ready || !wg.data) { svg.style.display = 'none'; return; }
+    svg.style.display = '';
+    drawGuide();
+  } finally {
+    updateWriteBtn();       // 不管走哪个分支，"写好了"按钮都得跟着更新
   }
-  ghost.hidden = true;
-  if (!wg.ready || !wg.data) { svg.style.display = 'none'; return; }
-  svg.style.display = '';
+}
 
+function drawGuide() {
   const d = wg.data;
   const seg = (from, to, cls) => {
     let s = '';
@@ -776,10 +800,33 @@ function judgeStroke(trail) {
   return dStart <= 1024 * 0.19 && dEnd <= 1024 * 0.27 && len >= stdLen * 0.45;
 }
 
+/** 兜底：同一笔画到第 3 次还没过，就只要求起笔落在这一笔附近，方向和长度都不问了。
+ *  再拖到第 5 次还没对，只要她真的动了手（画出了长度），这一笔就放过去。
+ *  这一步是必须写完才能继续的，所以她不能被一笔锁死——锁住她就直接不玩了。
+ *  但每一笔都得有她自己的动作，不是点一下就自动算完。 */
+function nearStroke(trail) {
+  if (!wg.ready || !wg.data) return true;
+  if (!trail || trail.length < 2) return false;
+  const box = canvas.clientWidth || 1;
+  const k = 1024 / box;
+  const p = { x: trail[0].x * k, y: 900 - trail[0].y * k };
+  const med = wg.data.m[wg.step] || [];
+  if (med.some(m => Math.hypot(p.x - m[0], p.y - m[1]) <= 1024 * 0.34)) return true;
+  if ((wg.tries || 0) >= 5) {
+    let len = 0;
+    for (let i = 1; i < trail.length; i++) {
+      len += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y);
+    }
+    return len * k >= 1024 * 0.06;
+  }
+  return false;
+}
+
 /** 这一笔画合了：记一笔，亮下一笔。全画完就说一句"描得真好" */
 function acceptStroke() {
   wg.step++;
   wg.trail = [];
+  wg.tries = 0;
   paintGuide(sess.chars[sess.idx]);
   if (wg.ready && wg.step >= wg.data.s.length) {
     sayUIseq([pick(['write_04'])], $('writeSpeak'));
@@ -884,7 +931,12 @@ function strokeEnd() {
   lastPt = null;
   // 抬手就是"这一笔画完了"。画合了就亮下一笔，画歪了引导留在原地等她再来
   if (wg.trail.length) {
-    const ok = judgeStroke(wg.trail);
+    let ok = judgeStroke(wg.trail);
+    if (!ok) {
+      wg.tries = (wg.tries || 0) + 1;
+      if (wg.tries >= 3) ok = nearStroke(wg.trail);   // 第三次起放宽，别把她卡死
+    }
+    if (ok) wg.tries = 0;
     wg.trail = [];
     if (ok) acceptStroke();
   }
@@ -947,13 +999,16 @@ function goQuiz() {
   }, 300);
 }
 
-/** 干扰项：优先用她已经学过的字，其次是同组字，最后全局。
- *  用生字当干扰项的话三个都陌生，只能靠猜，考不出区分度。
+/** 干扰项：同音字第一优先，其次是她学过的字、同组字，最后全局。
+ *  同音字优先是有意的——光看拼音选不出来，必须真的分辨字形，
+ *  否则她只要"扫一眼哪个眼熟"就能过，这个环节就白走了。
+ *  用生字当干扰项的话三个都陌生，只能靠猜，也考不出区分度。
  *  count 含目标字，8 就是"八选一"。 */
 function buildOptions(target, count) {
   const need = count - 1;
   const learned = learnedSet();
   const pool = CHARS.filter(c => c.id !== target.id);
+  const sameSound = pool.filter(c => c.py && c.py === target.py);
   const lvLearned = pool.filter(c => learned.has(c.id) && c.g === target.g);
   const lvLearnedOther = pool.filter(c => learned.has(c.id));
   const lvSame = pool.filter(c => c.g === target.g);
@@ -965,6 +1020,7 @@ function buildOptions(target, count) {
       picked.push(c);
     }
   };
+  take(sameSound);
   take(lvLearned);
   take(lvLearnedOther);
   take(lvSame);
@@ -1508,10 +1564,23 @@ function bind() {
   $('writeClear').onclick = () => {
     wg.step = 0;
     wg.trail = [];
+    wg.tries = 0;
     resetCanvas();
     paintGuide(sess.chars[sess.idx]);
   };
-  $('writeNext').onclick = goQuiz;
+  // 必须把笔画全描完才能走。没写完点了就抖一下 + 说一句"慢慢来"，不往下走
+  $('writeNext').onclick = () => {
+    if (!writeReady()) {
+      const btn = $('writeNext');
+      btn.classList.remove('shake');
+      void btn.offsetWidth;
+      btn.classList.add('shake');
+      setTimeout(() => btn.classList.remove('shake'), 460);
+      sayUIseq([pick(['guide_10'])], $('writeSpeak'));   // 慢慢来，不着急
+      return;
+    }
+    goQuiz();
+  };
 
   // 第 3 步
   $('quizBack').onclick = goWrite;
