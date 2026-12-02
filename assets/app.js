@@ -967,17 +967,61 @@ function goDone() {
   if (got.length) setTimeout(() => openGift(got), 1100);
 }
 
+/* ---------- 礼盒 ----------
+   掉落分两幕：先一个盒子，点开才亮贴纸。
+   稀有度在数据里本来就有（r: R / SR / SSR，50 / 30 / 20 张），
+   但之前只体现在贴纸本的边框颜色上，开箱那一下完全没差别——
+   攒到 SSR 和攒到 R 的瞬间长得一样，惊喜就白瞎了。所以这里补上 S / SS / SSS 徽章。 */
+const RARITY = {
+  R:   { tag: 'S',   cls: 's1' },
+  SR:  { tag: 'SS',  cls: 's2' },
+  SSR: { tag: 'SSS', cls: 's3' },
+};
+let giftQueue = [], giftIdx = 0;
+
 function openGift(list) {
-  const box = document.getElementById('giftList');
-  box.innerHTML = list.map(s => {
-    const ip = ipOf(s.ip);
-    return `<div class="gift-item">
-      <div class="stick-card big r-${s.r}"><img src="${stickerUrl(s)}" alt="" draggable="false"></div>
-      <div class="gift-ip">${ip.emoji} ${ip.name}</div>
-    </div>`;
-  }).join('');
+  giftQueue = list.slice();
+  giftIdx = 0;
+  showGiftBox();
   document.getElementById('giftSheet').classList.add('on');
   setTimeout(() => sayUI('sticker_01', null), 260);
+}
+
+/** 第一幕：盒子。每次开下一张都退回这一幕 */
+function showGiftBox() {
+  document.getElementById('giftTitle').textContent = '有一个礼物盒';
+  document.getElementById('giftPanel').classList.remove('reveal');
+  document.getElementById('giftCardStage').classList.remove('on');
+  document.getElementById('giftBoxStage').classList.add('on');
+  document.getElementById('giftShow').innerHTML = '';
+}
+
+/** 点盒子：抖一下 → 开 */
+function revealGift() {
+  const btn = document.getElementById('giftBoxBtn');
+  if (btn.classList.contains('shake')) return;
+  btn.classList.add('shake');
+
+  const s = giftQueue[giftIdx];
+  const ip = ipOf(s.ip);
+  const rar = RARITY[s.r] || RARITY.R;
+
+  setTimeout(() => {
+    btn.classList.remove('shake');
+    document.getElementById('giftTitle').textContent = '得到一张新贴纸';
+    document.getElementById('giftBoxStage').classList.remove('on');
+    document.getElementById('giftShow').innerHTML = `
+      <div class="gift-sticker r-${s.r}">
+        <img src="${stickerUrl(s)}" alt="" draggable="false">
+        <span class="rar-badge ${rar.cls}">${rar.tag}</span>
+      </div>
+      <div class="gift-ip">${ip.emoji} ${ip.name}</div>`;
+    document.getElementById('giftCardStage').classList.add('on');
+    document.getElementById('giftPanel').classList.add('reveal');
+    const next = document.getElementById('giftNext');
+    next.style.display = giftIdx < giftQueue.length - 1 ? '' : 'none';
+    burstConfetti();
+  }, 430);
 }
 
 function openRepo() {
@@ -1172,6 +1216,8 @@ function bind() {
   $('doneHome').onclick = () => { go('s-home'); renderHome(); };
   $('doneRepo').onclick = openRepo;
   $('giftClose').onclick = () => $('giftSheet').classList.remove('on');
+  $('giftBoxBtn').onclick = revealGift;
+  $('giftNext').onclick = () => { giftIdx++; showGiftBox(); };
 
   // 贴纸本：顶栏圆钮（窄屏）+ 右侧大牌（宽屏）
   $('repoTopBack').onclick = () => { go('s-home'); renderHome(); };

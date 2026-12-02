@@ -1233,14 +1233,105 @@ body {
 }
 .gift-tip { font-size: clamp(12px,1.8vh,15px); color: var(--ink-soft); font-weight: 600; }
 
-.gift-panel { max-width: min(560px, 90vw); }
-.gift-title { font-size: clamp(18px,2.8vh,24px); font-weight: 800; text-align: center;
-  margin-bottom: clamp(12px,2vh,20px); }
-.gift-list { display: flex; gap: clamp(14px,2.4vw,26px); justify-content: center;
-  flex-wrap: wrap; margin-bottom: clamp(16px,2.6vh,24px); }
-.gift-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.stick-card.big { width: clamp(96px,14vh,140px); animation: giftPop .6s cubic-bezier(.34,1.6,.64,1) both; }
-.gift-ip { font-size: clamp(11px,1.6vh,13px); color: var(--ink-soft); font-weight: 600; }
+.gift-panel { max-width: min(620px, 92vw); }
+.gift-title {
+  font-size: clamp(18px,2.8vh,24px); font-weight: 800; text-align: center;
+  margin-bottom: clamp(10px,1.6vh,16px);
+}
+.gift-ip { font-size: clamp(12px,1.8vh,15px); color: var(--ink-soft); font-weight: 700; }
+
+/* ---------- 开礼盒 ----------
+   分两幕：先给一个盒子（看得见、想点），点开才亮贴纸。
+   直接"啪"一下弹出贴纸没有期待感；盒子停在那儿轻轻浮动，她自然会去点。 */
+.gift-stage { display: none; flex-direction: column; align-items: center; }
+.gift-stage.on { display: flex; }
+
+.gift-box-wrap {
+  position: relative; border: none; background: none; cursor: pointer;
+  padding: 0; display: grid; place-items: center;
+  animation: boxFloat 2.6s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+.gift-box-wrap.shake { animation: boxShake .45s ease-in-out; }
+@keyframes boxFloat {
+  0%,100% { transform: translateY(0) rotate(-1.5deg); }
+  50%     { transform: translateY(-10px) rotate(1.5deg); }
+}
+@keyframes boxShake {
+  0%,100% { transform: rotate(0) scale(1); }
+  20%     { transform: rotate(-7deg) scale(1.04); }
+  45%     { transform: rotate(6deg) scale(1.06); }
+  70%     { transform: rotate(-4deg) scale(1.04); }
+}
+.gbox { width: clamp(190px, 31vh, 276px); height: auto; display: block;
+  filter: drop-shadow(0 18px 26px rgba(0,0,0,.22)); }
+/* 盒子后面那圈光，提示"这里有东西" */
+.gift-halo {
+  position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,214,102,.5) 0%, rgba(255,214,102,0) 68%);
+  animation: haloTurn 3s ease-in-out infinite; pointer-events: none;
+}
+@keyframes haloTurn {
+  0%,100% { transform: scale(1); opacity: .75; }
+  50%     { transform: scale(1.18); opacity: 1; }
+}
+.gift-hint {
+  margin-top: clamp(10px,1.6vh,16px);
+  font-size: clamp(12px,1.8vh,15px); font-weight: 700; color: var(--ink-soft);
+  animation: hintBlink 1.8s ease-in-out infinite;
+}
+@keyframes hintBlink { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* 贴纸本体现：一张大的，右上角挂稀有度 */
+.gift-show { display: flex; flex-direction: column; align-items: center; gap: clamp(8px,1.4vh,14px); }
+.gift-sticker {
+  position: relative;
+  width: clamp(190px, 34vh, 300px); height: clamp(190px, 34vh, 300px);
+  border-radius: clamp(24px,3.4vh,34px);
+  background: linear-gradient(160deg, #fff, #F3F6FB);
+  box-shadow: 0 22px 46px -18px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.05);
+  display: grid; place-items: center;
+  animation: giftPop .62s cubic-bezier(.34,1.7,.64,1) both;
+}
+.gift-sticker img { width: 88%; height: 88%; object-fit: contain; }
+/* 开出来的那一下扫光，模拟抽卡的高光 */
+.gift-sticker::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.9) 50%, transparent 62%);
+  background-size: 260% 100%; background-position: 130% 0;
+  animation: shineSweep .9s ease-out .28s both;
+}
+@keyframes shineSweep {
+  from { background-position: 130% 0; opacity: 0; }
+  40%  { opacity: .95; }
+  to   { background-position: -60% 0; opacity: 0; }
+}
+/* 稀有度徽章：S / SS / SSS */
+.rar-badge {
+  position: absolute; top: clamp(-14px,-1.8vh,-9px); right: clamp(-14px,-1.8vh,-9px);
+  min-width: clamp(36px,5.4vh,50px); height: clamp(36px,5.4vh,50px);
+  padding: 0 clamp(8px,1.2vh,12px);
+  display: grid; place-items: center;
+  border-radius: 999px; color: #fff;
+  font-size: clamp(14px,2.1vh,20px); font-weight: 900; letter-spacing: .02em;
+  text-shadow: 0 1px 3px rgba(0,0,0,.28);
+  box-shadow: 0 8px 18px -8px rgba(0,0,0,.55), inset 0 0 0 3px rgba(255,255,255,.6);
+  transform: rotate(-8deg);
+  animation: badgePop .5s cubic-bezier(.34,1.8,.64,1) .3s both;
+}
+@keyframes badgePop {
+  0%   { transform: rotate(-24deg) scale(0); opacity: 0; }
+  65%  { transform: rotate(-4deg) scale(1.18); opacity: 1; }
+  100% { transform: rotate(-8deg) scale(1); }
+}
+.rar-badge.s1 { background-image: linear-gradient(160deg,#8FC3FF,#4C7BE0); }
+.rar-badge.s2 { background-image: linear-gradient(160deg,#C6A0F7,#8B5CF6); }
+.rar-badge.s3 { background-image: linear-gradient(160deg,#FFDD77 0%,#F5A623 60%,#E07C00 100%); }
+
+.gift-actions { display: none; gap: 12px; margin-top: clamp(14px,2.2vh,22px);
+  justify-content: center; align-items: stretch; position: sticky; bottom: 0; }
+.gift-actions .btn-ghost { flex: 0 0 auto; white-space: nowrap; }
+.gift-panel.reveal .gift-actions { display: flex; }
 
 /* 窄屏：句子里字多的时候缩一点，别把两句挤成三行 */
 @media (max-width: 560px) {

@@ -325,11 +325,60 @@
 </div>
 
 <!-- 新贴纸到手 -->
+<!-- 新贴纸到手：先给一个礼盒，点开才亮贴纸 -->
 <div class="sheet" id="giftSheet">
-  <div class="sheet-panel gift-panel">
-    <div class="gift-title">得到一张新贴纸</div>
-    <div class="gift-list" id="giftList"></div>
-    <button class="btn-main sheet-close" id="giftClose"><span>收下</span></button>
+  <div class="sheet-panel gift-panel" id="giftPanel">
+    <div class="gift-title" id="giftTitle">有一个礼物盒</div>
+
+    <!-- 第一幕：盒子 -->
+    <div class="gift-stage on" id="giftBoxStage">
+      <button class="gift-box-wrap" id="giftBoxBtn" aria-label="打开礼物盒">
+        <span class="gift-halo" aria-hidden="true"></span>
+        <svg class="gbox" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#B7E4F8"/><stop offset=".55" stop-color="#7BB9E0"/><stop offset="1" stop-color="#4B87BE"/>
+            </linearGradient>
+            <linearGradient id="gLid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#D6F0FD"/><stop offset="1" stop-color="#7DB6DD"/>
+            </linearGradient>
+            <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FFF0B8"/><stop offset=".5" stop-color="#F5C64C"/><stop offset="1" stop-color="#D98C1B"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="100" cy="188" rx="64" ry="9" fill="rgba(0,0,0,.10)"/>
+          <!-- 盒身 -->
+          <rect x="42" y="98" width="116" height="84" rx="8" fill="url(#gBody)"/>
+          <path d="M158 98h-24v84h16a8 8 0 0 0 8-8z" fill="rgba(18,58,98,.16)"/>
+          <rect x="42" y="98" width="116" height="84" rx="8" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/>
+          <rect x="88" y="98" width="24" height="84" fill="url(#gGold)"/>
+          <!-- 盒盖 -->
+          <rect x="32" y="70" width="136" height="32" rx="8" fill="url(#gLid)"/>
+          <rect x="38" y="74" width="124" height="8" rx="4" fill="rgba(255,255,255,.4)"/>
+          <rect x="32" y="70" width="136" height="32" rx="8" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+          <rect x="32" y="80" width="136" height="13" fill="url(#gGold)"/>
+          <!-- 蝴蝶结 -->
+          <path d="M96 50C78 22 44 18 39 41c-4 21 27 30 57 15z" fill="url(#gGold)"/>
+          <path d="M104 50c18-28 52-32 57-9 4 21-27 30-57 15z" fill="url(#gGold)"/>
+          <path d="M95 60 76 82l13 5 8-19z" fill="url(#gGold)"/>
+          <path d="M105 60 124 82l-13 5-8-19z" fill="url(#gGold)"/>
+          <circle cx="100" cy="55" r="10" fill="#FFF3CB" stroke="rgba(200,130,20,.55)" stroke-width="2"/>
+          <!-- 盒面小星 -->
+          <path d="M72 120l4.7 9.7 10.7 1.5-7.7 7.5 1.8 10.6-9.5-5-9.5 5 1.8-10.6-7.7-7.5 10.7-1.5z" fill="url(#gGold)" opacity=".9"/>
+        </svg>
+      </button>
+      <div class="gift-hint">点一下，打开看看</div>
+    </div>
+
+    <!-- 第二幕：贴纸 -->
+    <div class="gift-stage" id="giftCardStage">
+      <div class="gift-show" id="giftShow"></div>
+    </div>
+
+    <div class="gift-actions" id="giftActions">
+      <button class="btn-ghost" id="giftNext">下一张</button>
+      <button class="btn-main sheet-close" id="giftClose"><span>收下</span></button>
+    </div>
   </div>
 </div>
 
