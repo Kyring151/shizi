@@ -591,9 +591,18 @@ function startSession() {
   goTeach();
 }
 
-/** 环节进度条：step 是"今天第几个字"，total 是今天的字数 */
-function updateProgress(barId, dotsId, step, total) {
-  document.getElementById(barId).style.width = (step / total) * 100 + '%';
+/** 环节进度条：反映"这次学完几个字"，不是"走到第几步"。
+ *  5 条 bar（四个环节 + 强化记忆）每次一起更新。只更新当前那条的话，
+ *  它得从 0 长到当前进度，看上去就是每进一个环节箭头往前跳一格；
+ *  全同步成同一个值，才等于"只有换下一个字时才动"。
+ */
+function updateProgress(dotsId, step, total) {
+  const pct = total ? (step / total) * 100 : 0;
+  ['p1', 'p2', 'p3', 'p4', 'pm'].forEach(id => {
+    const bar = document.getElementById(id);
+    if (bar) bar.style.width = pct + '%';
+  });
+
   const box = document.getElementById(dotsId);
   box.innerHTML = '';
   for (let i = 0; i < total; i++) {
@@ -608,7 +617,7 @@ function goTeach() {
   const c = sess.chars[sess.idx];
   if (!c) return goDone();
   go('s-teach');
-  updateProgress('p1', 'dots1', sess.idx, sess.chars.length);
+  updateProgress('dots1', sess.idx, sess.chars.length);
 
   document.getElementById('bigChar').textContent = c.ch;
   document.getElementById('bigPinyin').textContent = c.py;
@@ -618,6 +627,9 @@ function goTeach() {
   const emo = charEmoji(c);
   pic.textContent = emo;
   pic.hidden = !emo;
+
+  // 趁"听"这一步把笔顺数据先拉下来，等她点到写字页就是现成的，不用等
+  loadStrokes(c.id);
 
   setTimeout(() => playSeq([['teach', c.id]], document.getElementById('teachSpeak')), 340);
 }
@@ -674,28 +686,34 @@ async function loadStrokes(id) {
 }
 
 function resetGuide(c) {
-  wg = { id: c.id, data: null, step: 0, trail: [], ready: false };
+  wg = { id: c.id, data: null, step: 0, trail: [], ready: false, failed: false };
   paintGuide(c);
   loadStrokes(c.id).then(d => {
     if (wg.id !== c.id) return;    // 这期间她已经翻到下一个字了
     wg.data = d;
     wg.ready = !!d;
+    wg.failed = !d;
     paintGuide(c);
   });
 }
 
-/** 画三层：全部笔画的淡底 → 已完成的 → 当前这一笔（含起笔点和走向线） */
+/** 画三层：全部笔画的淡底 → 已完成的 → 当前这一笔（含起笔点和走向线）
+ *
+ *  字体底字（gridChar）只在拿不到笔顺数据时才出来。加载中什么都不显示——
+ *  先给一个大号楷体、几十毫秒后换成骨架字，那一下跳变很扎眼，
+ *  而且两个孩子字形不一样大，看着就像"两个字叠在一起"。 */
 function paintGuide(c) {
   const svg = $('gridSvg'), ghost = $('gridChar');
   if (!svg || !ghost) return;
 
-  if (!wg.ready || !wg.data) {
+  if (wg.failed) {
     svg.style.display = 'none';
     ghost.hidden = false;
     ghost.textContent = (c && c.ch) || '';
     return;
   }
   ghost.hidden = true;
+  if (!wg.ready || !wg.data) { svg.style.display = 'none'; return; }
   svg.style.display = '';
 
   const d = wg.data;
@@ -772,7 +790,7 @@ function goWrite() {
   const c = sess.chars[sess.idx];
   if (!c) return goDone();
   go('s-write');
-  updateProgress('p2', 'dots2', sess.idx, sess.chars.length);
+  updateProgress('dots2', sess.idx, sess.chars.length);
   resetGuide(c);
   requestAnimationFrame(() => { resetCanvas(); setTimeout(sizeCanvas, 380); });
   setTimeout(() => sayUI('write_01', document.getElementById('writeSpeak')), 320);
@@ -907,7 +925,7 @@ function goQuiz() {
   if (!c) return goDone();
   sess.wrong = 0;
   go('s-quiz');
-  updateProgress('p3', 'dots3', sess.idx, sess.chars.length);
+  updateProgress('dots3', sess.idx, sess.chars.length);
 
   const opts = buildOptions(c, 8);
   const box = document.getElementById('options');
@@ -993,7 +1011,7 @@ function goFind() {
   if (!c) return goDone();
   sess.wrong = 0;
   go('s-find');
-  updateProgress('p4', 'dots4', sess.idx, sess.chars.length);
+  updateProgress('dots4', sess.idx, sess.chars.length);
 
   // 字库里的例句字段是 s（编译时压缩过字段名），不是 sentence
   const raw = String(c.s || c.w || c.ch);
@@ -1073,7 +1091,7 @@ function goMaster() {
   sess.firstMiss = false;   // 这一题有没有错过
   sess.miss = 0;
   go('s-master');
-  updateProgress('pm', 'dotsM', sess.idx, sess.chars.length);
+  updateProgress('dotsM', sess.idx, sess.chars.length);
 
   const opts = buildMasterOptions(c, 8);
   const box = document.getElementById('masterOpts');

@@ -588,6 +588,11 @@ body {
   color: rgba(0,0,0,.09);
   line-height: 1;
 }
+/* hidden 属性只带一条浏览器默认样式（display:none），作者写的 display 会盖掉它。
+   本项目 .grid-char、.etym-pic 都定义了 display，光设 el.hidden 是没用的——
+   写字页那张"字体大字 + 笔画小字"叠在一起的鬼影就是这么来的。 */
+[hidden] { display: none !important; }
+
 /* 笔顺层：底字 / 已完成 / 当前笔。全部在 canvas 下面，
    她画上去的笔迹永远压在最上，不然一边画一边看不见自己的线 */
 .grid-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
