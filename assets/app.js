@@ -1032,6 +1032,17 @@ function openRepo() {
 
 /** 贴纸本：按 IP 分组，解锁的彩色，没解锁的纯黑剪影。
  *  剪影用 filter 压成黑，比盖一层灰更有"还没拿到"的感觉，也不挡住轮廓。 */
+/** 贴纸本里点开一张已获得的贴纸：放大看 */
+function openStickPreview(id) {
+  const s = STICKER_BY_ID[id];
+  if (!s) return;
+  const ip = ipOf(s.ip);
+  document.getElementById('stickBig').className = 'stick-big r-' + s.r;
+  document.getElementById('stickBigImg').src = stickerUrl(s);
+  document.getElementById('stickCap').textContent = `${ip.emoji} ${ip.name}`;
+  document.getElementById('stickSheet').classList.add('on');
+}
+
 function renderRepo() {
   const owned = new Set(state.stickers);
   const body = document.getElementById('repoBody');
@@ -1049,7 +1060,8 @@ function renderRepo() {
       <div class="repo-grid">`;
     list.forEach(s => {
       const on = owned.has(s.id);
-      html += `<div class="repo-cell ${on ? 'on r-' + s.r : 'locked'}">
+      // 已获得的格子可点：点一下放大看。没获得的点了没反应，别给她"点了没反应"的错觉
+      html += `<div class="repo-cell ${on ? 'on r-' + s.r : 'locked'}"${on ? ` data-id="${s.id}"` : ''}>
         <img data-src="${stickerUrl(s)}" alt="" draggable="false" decoding="async">
       </div>`;
     });
@@ -1223,6 +1235,12 @@ function bind() {
   $('repoTopBack').onclick = () => { go('s-home'); renderHome(); };
   $('btnRepo').onclick = openRepo;
   $('btnRepoDock').onclick = openRepo;
+  // 点已获得的贴纸放大看
+  $('repoBody').addEventListener('click', e => {
+    const cell = e.target.closest('.repo-cell.on');
+    if (cell && cell.dataset.id) openStickPreview(cell.dataset.id);
+  });
+  $('stickClose').onclick = () => $('stickSheet').classList.remove('on');
 
   // 字库
   bindLibGrid();
@@ -1262,7 +1280,7 @@ function bind() {
   // 手机上点不动有两个原因——按钮被挤出屏幕，以及绑定没跑到。
   // 委托挂在 document 上，节点被重绘/替换也不会失效。
   document.addEventListener('click', e => {
-    ['themeSheet', 'giftSheet'].forEach(id => {
+    ['themeSheet', 'giftSheet', 'stickSheet'].forEach(id => {
       const sheet = document.getElementById(id);
       if (!sheet || !sheet.classList.contains('on')) return;
       const hit = e.target.closest ? e.target.closest('#btnTheme, [data-close-sheet], .sheet-close') : null;

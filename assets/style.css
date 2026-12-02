@@ -404,8 +404,8 @@ body {
   border: 2px dashed rgba(0,0,0,.1); box-shadow: none;
 }
 /* 稀有度：靠边框区分，不写字——她还不识字 */
-.stick-card.r-SSR { box-shadow: 0 0 0 3px #F5B301, 0 8px 22px -6px rgba(245,179,1,.55); }
-.stick-card.r-SR  { box-shadow: 0 0 0 3px #B48BE8, 0 8px 22px -6px rgba(180,139,232,.45); }
+.stick-card.r-SSR { box-shadow: 0 0 0 3px #C9820C, 0 8px 22px -6px rgba(201,130,12,.65); }
+.stick-card.r-SR  { box-shadow: 0 0 0 3px #7A4FD0, 0 8px 22px -6px rgba(122,79,208,.55); }
 .stick-card.r-SSR::after, .stick-card.r-SR::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit;
   background: linear-gradient(140deg, rgba(255,255,255,.55), transparent 45%);
@@ -1219,8 +1219,35 @@ body {
   content: '?'; position: absolute; inset: 0; display: grid; place-items: center;
   font-size: clamp(16px,2.4vh,22px); font-weight: 800; color: var(--ink-soft); opacity: .5;
 }
-.repo-cell.on.r-SSR { box-shadow: 0 0 0 3px #F5B301, 0 8px 22px -6px rgba(245,179,1,.5); }
-.repo-cell.on.r-SR  { box-shadow: 0 0 0 3px #B48BE8, 0 8px 22px -6px rgba(180,139,232,.4); }
+/* 稀有度的框：颜色压深一档，浅色底上才看得出"这张不一样" */
+.repo-cell.on.r-SSR { box-shadow: 0 0 0 3px #C9820C, 0 8px 22px -6px rgba(201,130,12,.62); }
+.repo-cell.on.r-SR  { box-shadow: 0 0 0 3px #7A4FD0, 0 8px 22px -6px rgba(122,79,208,.5); }
+/* 已获得的可以点开看大图，给个按压反馈 */
+.repo-cell.on { cursor: pointer; }
+.repo-cell.on:active { transform: scale(.93); }
+
+/* ---------- 单张贴纸放大 ---------- */
+.stick-panel {
+  max-width: min(560px, 90vw);
+  display: flex; flex-direction: column; align-items: center;
+  gap: clamp(12px,2vh,18px);
+}
+.stick-big {
+  width: clamp(200px, 34vh, 300px); height: clamp(200px, 34vh, 300px);
+  border-radius: clamp(26px,3.6vh,38px);
+  background-color: var(--card);
+  background-image: radial-gradient(circle at 50% 62%, rgba(0,0,0,.075), rgba(0,0,0,0) 74%);
+  display: grid; place-items: center; padding: 8%;
+  box-sizing: border-box;
+  box-shadow: 0 22px 46px -18px rgba(0,0,0,.42), 0 0 0 1px rgba(0,0,0,.05);
+  animation: giftPop .42s cubic-bezier(.34,1.6,.64,1) both;
+}
+.stick-big.r-SSR { box-shadow: 0 22px 46px -14px rgba(201,130,12,.6), 0 0 0 4px #C9820C; }
+.stick-big.r-SR  { box-shadow: 0 22px 46px -14px rgba(122,79,208,.5), 0 0 0 4px #7A4FD0; }
+.stick-big img { width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(0,0,0,.18)); }
+.stick-cap { font-size: clamp(14px,2.1vh,18px); font-weight: 700; color: var(--ink-soft); }
+.stick-panel .btn-main { width: 100%; }
 
 /* ---------- 贴纸掉落 ---------- */
 .done-gift { margin-top: 4px; min-height: 0; }
