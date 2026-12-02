@@ -56,13 +56,14 @@ const PER_STICKER = 10;      // 每学多少个字掉一张
 const SAVE_KEY = 'hanzi.save.v3';
 let state = {
   learned: [],        // 已学字 id
+  mastered: [],       // 已掌握字 id：从"已学"里挑出来，在强化记忆里一次选对过
   learnedTotal: 0,    // 累计学会的字数（只增不减，贴纸按它发）
   stickers: [],       // 已解锁贴纸 id
   theme: 'ice',
   daily: 3,
   streak: { n: 0, last: '' },   // 连续打卡：n 天数，last 最后一次打卡的日期
   wrong: {},                    // 错字本：字 id -> 踩坑次数
-  mode: 'new',                  // 'new' 学新字 / 'wrong' 从错字本出题
+  mode: 'new',                  // 'new' 学新字 / 'wrong' 复习错字 / 'master' 强化记忆
 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -92,9 +93,10 @@ if (state.charIds !== CHARS.length) {
 }
 state.daily = Math.min(DAILY_MAX, Math.max(DAILY_MIN, state.daily || 3));
 if (!Array.isArray(state.stickers)) state.stickers = [];
+if (!Array.isArray(state.mastered)) state.mastered = [];
 if (!state.streak || typeof state.streak !== 'object') state.streak = { n: 0, last: '' };
 if (!state.wrong || typeof state.wrong !== 'object' || Array.isArray(state.wrong)) state.wrong = {};
-if (state.mode !== 'wrong') state.mode = 'new';
+if (!['wrong', 'master'].includes(state.mode)) state.mode = 'new';
 
 const dayStr = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -105,11 +107,27 @@ const wrongIds = () => Object.keys(state.wrong || {});
 function addWrong(id) {
   if (!id) return;
   state.wrong[id] = (state.wrong[id] || 0) + 1;
+  // 又错了就不算掌握：从已掌握里摘出去，等再练一遍
+  state.mastered = state.mastered.filter(x => x !== id);
   save();
 }
 /** 从错字本里复习答对了才出库。学新字时答对不算——那个字本来就不该在库里 */
 function clearWrong(id) {
   if (state.wrong && state.wrong[id]) { delete state.wrong[id]; save(); }
+}
+/** 强化记忆里一次选对才算掌握。答错过的这次先不计，留给错题本 */
+function addMaster(id) {
+  if (!id) return;
+  if (!state.mastered.includes(id)) { state.mastered.push(id); save(); }
+}
+const masteredSet = () => new Set(state.mastered || []);
+
+/** 强化记忆的池子：学过、还没掌握、也不在错题本里。
+ *  错题本里的字要先走第二关复习掉，复习完才回到这里排队——这就是"第二关在前、第三关在后"。 */
+function masterPool() {
+  const learned = learnedSet();
+  const mastered = masteredSet();
+  return CHARS.filter(c => learned.has(c.id) && !mastered.has(c.id) && !state.wrong[c.id]);
 }
 
 /** 连续打卡：今天第一次学完才 +1。昨天的能接上就累加，断了从 1 重新数 */
@@ -239,7 +257,7 @@ const RIGHT_IDS = ['right_01','right_02','right_03','right_04','right_05','right
 const WRONG_IDS = ['wrong_01','wrong_02','wrong_03','wrong_04','wrong_05'];
 
 /* ---------- 屏幕切换 ---------- */
-const SCREENS = ['s-home','s-teach','s-write','s-quiz','s-find','s-done','s-repo','s-lib'];
+const SCREENS = ['s-home','s-teach','s-write','s-quiz','s-find','s-master','s-done','s-repo','s-lib'];
 function go(id) {
   SCREENS.forEach(s => {
     const el = document.getElementById(s);
@@ -297,7 +315,7 @@ function mountStickers(key) {
   }
 
   // 四个环节各用不同的一张，孩子能看出"换了个人陪"
-  ['guide1','guide2','guide3','guide4'].forEach((id, i) => {
+  ['guide1','guide2','guide3','guide4','guideM'].forEach((id, i) => {
     if (list.length > 2 + i) addImg(id, url(2 + i), 'sticker sticker-guide');
     else addEmoji(id, i % 2 ? t.emoji : t.cast, 'sticker-emoji sticker-guide');
   });
@@ -345,6 +363,11 @@ function pickToday(count) {
     const pool = CHARS.filter(c => state.wrong[c.id]);
     return shuffle(pool).slice(0, Math.max(0, Math.min(count, pool.length)));
   }
+  // 勾了「强化记忆」只从已学未掌握里出
+  if (state.mode === 'master') {
+    const pool = masterPool();
+    return shuffle(pool).slice(0, Math.max(0, Math.min(count, pool.length)));
+  }
   const learned = learnedSet();
   const pool = shuffle(CHARS.filter(c => !learned.has(c.id)));
   const g = currentGroupIndex();
@@ -361,15 +384,25 @@ function renderHome() {
   today = pickToday(state.daily);
 
   const wrongN = wrongIds().length;
+  const poolN = masterPool().length;
   const reviewing = state.mode === 'wrong';
+  const mastering = state.mode === 'master';
   document.getElementById('heroLabel').textContent = reviewing
     ? (today.length ? `今天复习 ${today.length} 个错字` : '错字本是空的')
-    : (today.length ? `今天有 ${today.length} 个新朋友` : '全都学完啦');
+    : mastering
+      ? (today.length ? `今天强化 ${today.length} 个字` : '学过的都掌握啦')
+      : (today.length ? `今天有 ${today.length} 个新朋友` : '全都学完啦');
 
   const chip = document.getElementById('srcChip');
   chip.classList.toggle('on', reviewing);
   chip.classList.toggle('empty', !wrongN);
   document.getElementById('srcCount').textContent = wrongN;
+
+  const mchip = document.getElementById('masterChip');
+  mchip.classList.toggle('on', mastering);
+  mchip.classList.toggle('empty', !poolN);
+  document.getElementById('masterCount').textContent = poolN;
+
   document.getElementById('btnStart').disabled = !today.length;
   renderStreak();
   document.getElementById('dailyNum').textContent = state.daily;
@@ -382,6 +415,13 @@ function renderHome() {
   document.getElementById('homeCnt').textContent = `${state.learned.length} / ${TOTAL}`;
 
   renderStrip();
+}
+
+/** 两个来源按钮都只管一件事：切模式。再点一次回到学新字。 */
+function toggleMode(m) {
+  state.mode = state.mode === m ? 'new' : m;
+  save();
+  renderHome();
 }
 
 /* ---------- 贴纸图按需要加载 ----------
@@ -545,7 +585,9 @@ let sess = { chars: [], idx: 0, wrong: 0 };
 function startSession() {
   const list = today.length ? today : pickToday(state.daily);
   if (!list.length) return;
-  sess = { chars: list, idx: 0, wrong: 0, mode: state.mode };
+  sess = { chars: list, idx: 0, wrong: 0, mode: state.mode, firstMiss: false };
+  // 第三关是独立题型：只听音选字，不走听→写→选→找那四步
+  if (state.mode === 'master') return goMaster();
   goTeach();
 }
 
@@ -603,12 +645,135 @@ const charEmoji = c => CHAR_EMOJI[c.id] || '';
 /* ---- 第 2 步：写 ---- */
 let canvas, ctx, drawing = false, inkLen = 0, lastPt = null;
 
+/* ---------- 逐笔引导 ----------
+   数据来自 hanzi-writer-data（国标笔顺，1024 网格），每个字一个 json，学到才拉。
+   底字、已完成笔画、当前笔引导全部用同一套笔画画出来，所以引导线和她要描的字
+   严丝合缝——不会出现"楷体底字 + 骨架引导"错开半笔的情况。
+
+   节奏上不看时间，看她抬手：一次 pointerdown→up 算一笔，抬手时判定。
+   判不过不报错、不打叉，就把这一笔的引导留在原地等她再描一次。
+   5 岁对"你错了"特别敏感，错一两次就不想碰这一步了。
+*/
+const STROKE_BASE = 'assets/stroke/';
+const strokeCache = new Map();
+let wg = { id: '', data: null, step: 0, trail: [], ready: false };
+
+async function loadStrokes(id) {
+  if (strokeCache.has(id)) return strokeCache.get(id);
+  try {
+    const r = await fetch(`${STROKE_BASE}${id}.json`, { cache: 'force-cache' });
+    if (!r.ok) throw new Error('no data');
+    const d = await r.json();
+    if (!d || !Array.isArray(d.s) || !Array.isArray(d.m)) throw new Error('bad data');
+    strokeCache.set(id, d);
+    return d;
+  } catch (e) {
+    strokeCache.set(id, null);   // 记下来别再试，免得每换个字都打一次 404
+    return null;
+  }
+}
+
+function resetGuide(c) {
+  wg = { id: c.id, data: null, step: 0, trail: [], ready: false };
+  paintGuide(c);
+  loadStrokes(c.id).then(d => {
+    if (wg.id !== c.id) return;    // 这期间她已经翻到下一个字了
+    wg.data = d;
+    wg.ready = !!d;
+    paintGuide(c);
+  });
+}
+
+/** 画三层：全部笔画的淡底 → 已完成的 → 当前这一笔（含起笔点和走向线） */
+function paintGuide(c) {
+  const svg = $('gridSvg'), ghost = $('gridChar');
+  if (!svg || !ghost) return;
+
+  if (!wg.ready || !wg.data) {
+    svg.style.display = 'none';
+    ghost.hidden = false;
+    ghost.textContent = (c && c.ch) || '';
+    return;
+  }
+  ghost.hidden = true;
+  svg.style.display = '';
+
+  const d = wg.data;
+  const seg = (from, to, cls) => {
+    let s = '';
+    for (let i = from; i < to; i++) s += `<path class="${cls}" d="${d.s[i]}"/>`;
+    return s;
+  };
+  $('gBase').innerHTML = seg(0, d.s.length, 'sg-base');
+  $('gDone').innerHTML = seg(0, Math.min(wg.step, d.s.length), 'sg-done');
+
+  if (wg.step >= d.s.length) { $('gNow').innerHTML = ''; return; }
+  const med = d.m[wg.step] || [];
+  const pts = med.map(p => `${p[0]},${p[1]}`).join(' ');
+  // 起笔点两层：外层光环往外扩，里层实心点。比单个圆点更抓眼，也提示"这里开始"
+  const dot = med[0]
+    ? `<circle class="sg-halo" cx="${med[0][0]}" cy="${med[0][1]}" r="16"/>`
+      + `<circle class="sg-dot" cx="${med[0][0]}" cy="${med[0][1]}" r="17"/>`
+    : '';
+  // pathLength=100 让虚线段长度不依赖真实路径长度，dashoffset 动画就能从起点跑到终点
+  $('gNow').innerHTML =
+    `<path class="sg-now" d="${d.s[wg.step]}"/>`
+    + (pts ? `<polyline class="sg-flow" pathLength="100" points="${pts}"/>` : '')
+    + dot;
+}
+
+/** 判定这一笔。参数按 1024 网格给，宽容度按"方向大致对、长度大致够"设。
+ *  起点卡最严（笔顺错多半错在起笔），终点次之，长度最松。
+ *  注意 y 要翻：数据是 y 轴向上的，她画的是屏幕坐标（y 向下）。 */
+function judgeStroke(trail) {
+  if (!wg.ready || !wg.data) return true;          // 没数据就放行，别挡着她写
+  if (wg.step >= wg.data.m.length) return true;
+  if (!trail || trail.length < 2) return false;
+
+  const box = canvas.clientWidth || 1;
+  const k = 1024 / box;
+  const toData = p => ({ x: p.x * k, y: 900 - p.y * k });
+  const med = wg.data.m[wg.step];
+  const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+
+  const p0 = toData(trail[0]);
+  const p1 = toData(trail[trail.length - 1]);
+
+  let len = 0;
+  for (let i = 1; i < trail.length; i++) {
+    len += dist(trail[i - 1].x, trail[i - 1].y, trail[i].x, trail[i].y);
+  }
+  len *= k;
+
+  let stdLen = 0;
+  for (let i = 1; i < med.length; i++) {
+    stdLen += dist(med[i - 1][0], med[i - 1][1], med[i][0], med[i][1]);
+  }
+  stdLen = Math.max(stdLen, 40);      // 点、提这种极短的笔给个下限，别要求她手抖着画
+
+  const dStart = dist(p0.x, p0.y, med[0][0], med[0][1]);
+  const last = med[med.length - 1];
+  const dEnd = dist(p1.x, p1.y, last[0], last[1]);
+
+  return dStart <= 1024 * 0.19 && dEnd <= 1024 * 0.27 && len >= stdLen * 0.45;
+}
+
+/** 这一笔画合了：记一笔，亮下一笔。全画完就说一句"描得真好" */
+function acceptStroke() {
+  wg.step++;
+  wg.trail = [];
+  paintGuide(sess.chars[sess.idx]);
+  if (wg.ready && wg.step >= wg.data.s.length) {
+    sayUIseq([pick(['write_04'])], $('writeSpeak'));
+  }
+}
+
 function goWrite() {
   const c = sess.chars[sess.idx];
   if (!c) return goDone();
   go('s-write');
   updateProgress('p2', 'dots2', sess.idx, sess.chars.length);
-  document.getElementById('gridChar').textContent = c.ch;
+  resetGuide(c);
   requestAnimationFrame(() => { resetCanvas(); setTimeout(sizeCanvas, 380); });
   setTimeout(() => sayUI('write_01', document.getElementById('writeSpeak')), 320);
 }
@@ -669,6 +834,7 @@ function strokeStart(e) {
   drawing = true;
   applyBrush();
   lastPt = ptOf(e);
+  wg.trail = [lastPt];
   ctx.beginPath();
   ctx.arc(lastPt.x, lastPt.y, ctx.lineWidth / 2, 0, Math.PI * 2);
   ctx.fill();
@@ -686,11 +852,25 @@ function strokeMove(e) {
     ctx.moveTo(lastPt.x, lastPt.y);
     ctx.lineTo(p.x, p.y);
     ctx.stroke();
+    // 采样别太密：判定只用得上起终点和总长，堆几万个点没意义
+    const t = wg.trail;
+    const lp = t[t.length - 1];
+    if (!lp || Math.hypot(p.x - lp.x, p.y - lp.y) > 2) t.push(p);
   }
   lastPt = p;
 }
 
-function strokeEnd() { drawing = false; lastPt = null; }
+function strokeEnd() {
+  if (!drawing) return;
+  drawing = false;
+  lastPt = null;
+  // 抬手就是"这一笔画完了"。画合了就亮下一笔，画歪了引导留在原地等她再来
+  if (wg.trail.length) {
+    const ok = judgeStroke(wg.trail);
+    wg.trail = [];
+    if (ok) acceptStroke();
+  }
+}
 
 function bindCanvas() {
   canvas = document.getElementById('writeCanvas');
@@ -883,6 +1063,80 @@ function nextChar() {
   else goTeach();
 }
 
+/* ---- 第三关：强化记忆 ----
+   只听声音，从一堆字里认出来。不给拼音、不给字源、不给句子——
+   前两关所有"看得见的拐杖"全部撤掉，考的是"这个音能不能直接唤起这个形"。
+   候选项从整个字库随机抽，不管她学没学过。 */
+function goMaster() {
+  const c = sess.chars[sess.idx];
+  if (!c) return goDone();
+  sess.firstMiss = false;   // 这一题有没有错过
+  sess.miss = 0;
+  go('s-master');
+  updateProgress('pm', 'dotsM', sess.idx, sess.chars.length);
+
+  const opts = buildMasterOptions(c, 8);
+  const box = document.getElementById('masterOpts');
+  box.innerHTML = '';
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.textContent = o.ch;
+    b.onclick = () => onMasterPick(b, o, c);
+    box.appendChild(b);
+  });
+
+  document.getElementById('masterAsk').textContent = '听一听，是哪个字？';
+  setTimeout(() => {
+    playSeq([['ui','ask_03'], ['char', c.id]], document.getElementById('masterSpeak'));
+  }, 300);
+}
+
+/** 干扰项全从字库里随机抽。抽到的多半是她没学过的字，反而好排除——
+ *  但这道题本来就不靠排除法，靠的是"听到这个音，脑子里浮不浮得出那个形状"。 */
+function buildMasterOptions(target, count) {
+  const pool = shuffle(CHARS.filter(c => c.id !== target.id));
+  return shuffle([target, ...pool.slice(0, count - 1)]);
+}
+
+function onMasterPick(btn, opt, target) {
+  if (btn.dataset.locked) return;
+
+  if (opt.id === target.id) {
+    btn.dataset.locked = '1';
+    btn.classList.add('correct');
+    // 一次就选对才算掌握。错过一次的先不算——那个字已经进错题本了，
+    // 得回第二关复习干净，重新排到第三关再来
+    if (!sess.firstMiss) addMaster(target.id);
+    sayUIseq([pick(RIGHT_IDS)], document.getElementById('masterSpeak'));
+    document.querySelectorAll('#masterOpts .opt').forEach(b => { if (b !== btn) b.classList.add('dim'); });
+    setTimeout(() => { sess.idx++; goMaster(); }, 900);
+  } else {
+    sess.firstMiss = true;
+    sess.miss++;
+    addWrong(target.id);          // 第一次点错就入库，之后不管对错都不撤
+    btn.classList.add('wrong');
+    setTimeout(() => btn.classList.remove('wrong'), 450);
+    if (sess.miss >= 2) {
+      // 错两次把答案亮出来，让她点一下过去。不挂在这儿，也不下"你错了"的结论
+      playSeq([['ui','wrong_06'], ['teach', target.id]], document.getElementById('masterSpeak'));
+      document.querySelectorAll('#masterOpts .opt').forEach(b => {
+        if (b.textContent === target.ch) {
+          b.classList.add('correct');
+          b.dataset.locked = '1';
+          b.onclick = () => {
+            if (b.dataset.gone) return;
+            b.dataset.gone = '1';
+            sess.idx++; goMaster();
+          };
+        }
+      });
+    } else {
+      sayUIseq([pick(WRONG_IDS)], document.getElementById('masterSpeak'));
+    }
+  }
+}
+
 /* ---------- 贴纸：发放与贴纸本 ---------- */
 /** 按累计学时算应得张数，差额一次补齐。
  *  学 15 个字 = 1 张；下次再 15 个，累计 30 = 3 张，这次补 2 张。 */
@@ -927,8 +1181,12 @@ function burstConfetti() {
 function goDone() {
   go('s-done');
   const n = sess.chars.length;
+  document.getElementById('doneTitle').textContent =
+    sess.mode === 'master' ? '练完啦' : sess.mode === 'wrong' ? '复习完啦' : '今天学完了';
   document.getElementById('doneSub').textContent =
-    sess.mode === 'wrong' ? `复习了 ${n} 个字` : `你学会了 ${n} 个字`;
+    sess.mode === 'wrong' ? `复习了 ${n} 个字`
+      : sess.mode === 'master' ? `掌握了 ${n} 个字`
+        : `你学会了 ${n} 个字`;
   bumpStreak();
 
   // 记账：先去重，再算进度；累计学时只增不减，贴纸按它发
@@ -943,18 +1201,20 @@ function goDone() {
   document.getElementById('doneProg').innerHTML =
     `总进度 <b>${p}%</b> · ${state.learned.length} / ${TOTAL} 个字`;
 
-  // 掉落
-  const n2 = pendingStickers();
-  const got = grantStickers(n2);
+  // 掉落只在学新字时结算。复习和强化都不产生新字，也就不该弹礼盒
+  const got = sess.mode === 'new' ? grantStickers(pendingStickers()) : [];
   const gift = document.getElementById('doneGift');
   lastGiftCount = got.length;
   // 有掉落时这里什么都不放。贴纸只从礼盒里开出来——
   // 完成页先露一次脸、礼盒里再露一次，等于把同一个惊喜说了两遍。
   if (got.length) {
     gift.innerHTML = '';
-  } else {
+  } else if (sess.mode === 'new') {
     const left = PER_STICKER - (state.learnedTotal % PER_STICKER);
     gift.innerHTML = `<div class="gift-tip">再学 ${left} 个字，就有一张新贴纸</div>`;
+  } else {
+    // 复习和强化都不产生新字，这时候提"再学几个字"没意义
+    gift.innerHTML = '';
   }
 
   const stars = document.querySelectorAll('.done-star');
@@ -1100,20 +1360,24 @@ let libFilter = 'all';
 
 function renderLib() {
   const learned = learnedSet();
+  const mastered = masteredSet();
   const grid = document.getElementById('libGrid');
   let html = '';
   GROUPS.forEach(g => {
     const all = CHARS.filter(c => c.g === g.id);
     if (!all.length) return;
     let list = all;
-    if (libFilter === 'learned') list = all.filter(c => learned.has(c.id));
-    if (libFilter === 'todo')    list = all.filter(c => !learned.has(c.id));
+    if (libFilter === 'learned')  list = all.filter(c => learned.has(c.id));
+    if (libFilter === 'todo')     list = all.filter(c => !learned.has(c.id));
+    if (libFilter === 'mastered') list = all.filter(c => mastered.has(c.id));
     if (!list.length) return;
     const done = all.filter(c => learned.has(c.id)).length;
+    const mast = all.filter(c => mastered.has(c.id)).length;
     html += `<div class="lib-group"><div class="lib-group-head"><b>${g.id}. ${g.name}</b>`
-          + `<span>${done} / ${all.length}</span></div><div class="lib-grid">`;
+          + `<span>${done} / ${all.length}${mast ? ` · 掌握 ${mast}` : ''}</span></div><div class="lib-grid">`;
     list.forEach(c => {
-      html += `<div class="lib-char${learned.has(c.id) ? ' learned' : ''}" data-id="${c.id}">${c.ch}</div>`;
+      const cls = 'lib-char' + (learned.has(c.id) ? ' learned' : '') + (mastered.has(c.id) ? ' mastered' : '');
+      html += `<div class="${cls}" data-id="${c.id}">${c.ch}</div>`;
     });
     html += '</div></div>';
   });
@@ -1145,8 +1409,10 @@ function bindLibGrid() {
 
 function updateLibHead() {
   const n = state.learned.length;
-  const names = { all: '全部', learned: '已学', todo: '未学' };
-  document.getElementById('libStat').textContent = `已学 ${n} / ${TOTAL} · ${pctOf()}%`;
+  const m = state.mastered.length;
+  const names = { all: '全部', learned: '已学', todo: '未学', mastered: '已掌握' };
+  document.getElementById('libStat').textContent =
+    `已学 ${n} · 掌握 ${m} / ${TOTAL}`;
   document.getElementById('libSub').textContent =
     libMarkMode ? `点字切换「已会 / 未会」· 当前看${names[libFilter]}` : `点字听音 · 当前看${names[libFilter]}`;
   document.querySelectorAll('.lib-tab').forEach(t => t.classList.toggle('on', t.dataset.f === libFilter));
@@ -1159,7 +1425,7 @@ function bindLibReset() {
   const start = () => {
     t = setTimeout(() => {
       if (confirm('清空全部学习进度和贴纸？')) {
-        state.learned = []; state.learnedTotal = 0; state.stickers = [];
+        state.learned = []; state.mastered = []; state.learnedTotal = 0; state.stickers = [];
         state.wrong = {}; state.streak = { n: 0, last: '' }; state.mode = 'new';
         save();
         renderLib();
@@ -1200,18 +1466,15 @@ function bind() {
   $('btnStart').onclick = startSession;
   $('hero').onclick = e => {
     if (e.target.id !== 'btnStart' && !e.target.closest('#btnStart')
-        && !e.target.closest('#dailyCtl') && !e.target.closest('#srcChip')) startSession();
+        && !e.target.closest('#dailyCtl') && !e.target.closest('.src-chip')) startSession();
   };
 
   // 注意：这里不要再给 ± 绑 onclick。bindStepper() 已经用 pointerdown 处理了单击和长按连加，
   // 两边同时绑的话一次点击会走两遍，点一下跳两个数。
 
-  // 出题来源切换
-  $('srcChip').onclick = e => {
-    e.stopPropagation();          // 别冒泡到 #hero，点开关不该直接开始学习
-    state.mode = state.mode === 'wrong' ? 'new' : 'wrong';
-    save(); renderHome();
-  };
+  // 出题来源：三个模式互斥，再点一次回到学新字
+  $('srcChip').onclick = e => { e.stopPropagation(); toggleMode('wrong'); };
+  $('masterChip').onclick = e => { e.stopPropagation(); toggleMode('master'); };
 
   // 第 1 步
   $('teachBack').onclick = () => { go('s-home'); renderHome(); };
@@ -1223,7 +1486,13 @@ function bind() {
   // 第 2 步
   $('writeBack').onclick = goTeach;
   $('writeSpeak').onclick = e => playOne('teach', sess.chars[sess.idx].id, e.currentTarget);
-  $('writeClear').onclick = resetCanvas;
+  // 「重来」把笔迹和笔顺进度一起清掉，回到第一笔重新引导
+  $('writeClear').onclick = () => {
+    wg.step = 0;
+    wg.trail = [];
+    resetCanvas();
+    paintGuide(sess.chars[sess.idx]);
+  };
   $('writeNext').onclick = goQuiz;
 
   // 第 3 步
@@ -1238,6 +1507,13 @@ function bind() {
   $('findSpeak').onclick = () => {
     const c = sess.chars[sess.idx];
     playSeq([['char', c.id], ['ui','find_01']], $('findSpeak'));
+  };
+
+  // 第三关：强化记忆。返回回首页而不是上一步——它不在四环节链上
+  $('masterBack').onclick = () => { go('s-home'); renderHome(); };
+  $('masterSpeak').onclick = () => {
+    const c = sess.chars[sess.idx];
+    if (c) playSeq([['ui','ask_03'], ['char', c.id]], $('masterSpeak'));
   };
 
   // 完成
@@ -1322,7 +1598,9 @@ function bind() {
   // 自检：这几个按钮是主流程的命门，任何一个没绑上都说明 bind() 中途断了。
   [['btnStart', '开始'], ['btnRepo', '贴纸本'], ['btnLib', '字库'], ['btnTheme', '衣柜'],
    ['btnThemeMini', '衣柜(窄屏)'], ['btnRepoDock', '贴纸(右侧)'], ['btnLibDock', '字库(右侧)'],
-   ['btnSoundDock', '声音(右侧)'], ['writeNext', '写好了'], ['findSpeak', '找字喇叭']]
+   ['btnSoundDock', '声音(右侧)'], ['writeNext', '写好了'], ['findSpeak', '找字喇叭'],
+   ['srcChip', '复习错字'], ['masterChip', '强化记忆'], ['masterBack', '强化页返回'],
+   ['masterSpeak', '强化页喇叭']]
     .forEach(([id, label]) => {
     const el = $(id);
     if (!el) window.__errors.push(`缺少元素 ${id}`);

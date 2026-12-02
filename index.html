@@ -113,12 +113,19 @@
           </div>
           <button class="btn-main" id="btnStart"><span>▶</span><span>开始</span></button>
         </div>
-        <!-- 出题来源：默认学新字，勾上就从错字本里出 -->
-        <button class="src-chip" id="srcChip">
-          <span class="src-ico">↺</span>
-          <span class="src-txt">复习错字</span>
-          <b class="src-n" id="srcCount">0</b>
-        </button>
+        <!-- 出题来源：默认学新字。另外两个是第二关（错题）和第三关（强化记忆） -->
+        <div class="src-row" id="srcRow">
+          <button class="src-chip" id="srcChip">
+            <span class="src-ico">↺</span>
+            <span class="src-txt">复习错字</span>
+            <b class="src-n" id="srcCount">0</b>
+          </button>
+          <button class="src-chip" id="masterChip">
+            <span class="src-ico">✦</span>
+            <span class="src-txt">强化记忆</span>
+            <b class="src-n" id="masterCount">0</b>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -199,8 +206,19 @@
       <div class="write-wrap">
         <div class="write-col">
           <div class="step-tag">第 2 步 · 写</div>
-          <div class="grid-box">
+          <div class="grid-box" id="gridBox">
+            <!-- 没有笔顺数据时退回字体底字；有数据就用下面的 SVG，两套不会同时出现 -->
             <div class="grid-char" id="gridChar">山</div>
+            <!-- viewBox 用 1024 网格：和 hanzi-writer-data 的坐标系一致。
+                 那套数据是 y 轴向上的（数学坐标系），所以要翻一下：
+                 y' = 900 - y。900 是字形的下边界，翻完刚好在 1024 格里居中。 -->
+            <svg class="grid-svg" id="gridSvg" viewBox="0 0 1024 1024" aria-hidden="true">
+              <g transform="translate(0 900) scale(1 -1)">
+                <g id="gBase"></g>
+                <g id="gDone"></g>
+                <g id="gNow"></g>
+              </g>
+            </svg>
             <canvas id="writeCanvas"></canvas>
           </div>
         </div>
@@ -255,6 +273,29 @@
     <div class="flow-foot"></div>
   </section>
 
+  <!-- ============ 第三关 · 强化记忆 ============
+       只听声音、只认字形，不给拼音也不给字源。
+       候选项从整个字库随机抽，不限于她学过的——见过没见过的都有，才考得出"真认识"。 -->
+  <section class="screen" id="s-master">
+    <div class="flow-top">
+      <button class="icon-btn" id="masterBack">←</button>
+      <div class="progress"><div class="progress-fill" id="pm"></div></div>
+      <div class="step-dots" id="dotsM"></div>
+      <div class="guide" id="guideM"></div>
+    </div>
+    <div class="flow-body">
+      <div class="quiz-wrap">
+        <div class="step-tag">强化记忆</div>
+        <div class="quiz-ask">
+          <button class="speaker" id="masterSpeak">🔊</button>
+          <span id="masterAsk">听一听，是哪个字？</span>
+        </div>
+        <div class="options opts-8" id="masterOpts"></div>
+      </div>
+    </div>
+    <div class="flow-foot"></div>
+  </section>
+
   <!-- ============ 完成 ============ -->
   <section class="screen" id="s-done">
     <div class="flow-body">
@@ -301,12 +342,15 @@
         <button class="lib-tab on" data-f="all">全部</button>
         <button class="lib-tab" data-f="learned">已学</button>
         <button class="lib-tab" data-f="todo">未学</button>
+        <button class="lib-tab" data-f="mastered">已掌握</button>
       </div>
       <div class="spacer"></div>
       <button class="btn-ghost" id="libMark">标记已会</button>
     </div>
     <div class="lib-body">
-      <div class="lib-grid" id="libGrid"></div>
+      <!-- 这里是各组的纵向容器，不要再套 lib-grid：
+           lib-grid 是 groups 内部那一层字格用的，套在外层会把每个组排成一列 -->
+      <div id="libGrid"></div>
     </div>
   </section>
 

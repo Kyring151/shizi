@@ -8,10 +8,11 @@
  *   3. 页面导航：network-first，断网回退缓存
  *      —— 这样你更新了内容，她刷新就能拿到新版
  */
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CORE_CACHE = `core-${VERSION}`;
 const AUDIO_CACHE = `audio-${VERSION}`;
 const ART_CACHE = `art-${VERSION}`;
+const STROKE_CACHE = `stroke-${VERSION}`;
 
 // 音频缓存上限。1000 字 × 4 类，全存约 62MB；限制在 1600 条既够轮转，
 // 又不会把 iPad 的空间吃掉。超了按入库顺序淘汰最早的。
@@ -44,7 +45,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(k => ![CORE_CACHE, AUDIO_CACHE, ART_CACHE].includes(k))
+        keys.filter(k => ![CORE_CACHE, AUDIO_CACHE, ART_CACHE, STROKE_CACHE].includes(k))
             .map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -90,6 +91,25 @@ self.addEventListener('fetch', e => {
   if (url.pathname.includes('/art/')) {
     e.respondWith((async () => {
       const cache = await caches.open(ART_CACHE);
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        if (res.ok) cache.put(req, res.clone());
+        return res;
+      } catch (err) {
+        return new Response('', { status: 504 });
+      }
+    })());
+    return;
+  }
+
+  // ---- 笔顺数据：cache-first ----
+  // 每个字一个 json（约 2KB），学到才拉。描红时要即时出引导线，
+  // 走网络策略会有一秒空白，所以一旦存下来就永远走本地。
+  if (url.pathname.includes('/stroke/')) {
+    e.respondWith((async () => {
+      const cache = await caches.open(STROKE_CACHE);
       const hit = await cache.match(req);
       if (hit) return hit;
       try {

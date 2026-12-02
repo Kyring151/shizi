@@ -571,22 +571,45 @@ body {
 /* ---------- 描红 ---------- */
 .write-wrap { position: relative; display: grid; place-items: center; }
 .grid-box {
-  width: min(46vh, 400px); aspect-ratio: 1;
+  width: min(62vh, 540px); aspect-ratio: 1;
   background: var(--card); border-radius: clamp(18px,2.6vh,26px);
   position: relative; overflow: hidden;
   box-shadow: 0 14px 40px -10px rgba(0,0,0,.14);
+  touch-action: none;
 }
 .grid-box::before, .grid-box::after {
-  content: ""; position: absolute; background: rgba(0,0,0,.09);
+  content: ""; position: absolute; background: rgba(0,0,0,.07);
 }
 .grid-box::before { left: 0; right: 0; top: 50%; height: 1.5px; }
 .grid-box::after  { top: 0; bottom: 0; left: 50%; width: 1.5px; }
 .grid-char {
   position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: min(34vh, 290px); font-weight: 600;
+  font-size: min(46vh, 390px); font-weight: 600;
   color: rgba(0,0,0,.09);
   line-height: 1;
 }
+/* 笔顺层：底字 / 已完成 / 当前笔。全部在 canvas 下面，
+   她画上去的笔迹永远压在最上，不然一边画一边看不见自己的线 */
+.grid-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sg-base { fill: rgba(0,0,0,.055); }
+.sg-done { fill: var(--primary); opacity: .30; }
+.sg-now  { fill: var(--primary); opacity: .30; }
+/* 走向提示：一小段亮色沿中位线往前跑。比箭头直观，5 岁不认箭头 */
+.sg-flow {
+  fill: none; stroke: #FF5C7A; stroke-width: 30;
+  stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 26 74;
+  animation: sgFlow 1.7s linear infinite;
+  opacity: .95;
+}
+@keyframes sgFlow { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+/* 起笔点：光环往外扩 + 实心点。笔顺错九成错在起笔，给起点比给整笔有用 */
+.sg-halo { fill: #FF5C7A; opacity: .3; animation: sgHalo 1.4s ease-out infinite; }
+@keyframes sgHalo {
+  0%   { r: 16; opacity: .38; }
+  100% { r: 46; opacity: 0; }
+}
+.sg-dot { fill: #FF5C7A; }
 #writeCanvas {
   position: absolute; inset: 0; width: 100%; height: 100%;
   touch-action: none; cursor: crosshair;
@@ -907,6 +930,13 @@ body {
   color: var(--primary-dark);
   box-shadow: 0 4px 12px -3px rgba(0,0,0,.14);
 }
+/* 已掌握：实心金底。和"已学"的描边区分开——一个是走过一遍，一个是真认牢了 */
+.lib-char.mastered {
+  background: linear-gradient(152deg, #FFE9A8, #FFC94D);
+  border: 2px solid #E2A01E;
+  color: #8A5A00;
+  box-shadow: 0 4px 12px -3px rgba(226,160,30,.45);
+}
 
 /* 每日字数 5 个以上时首页字块要缩，否则十个字撑爆主卡 */
 .hero-chars { flex-wrap: wrap; justify-content: center; max-width: min(100%, 880px); }
@@ -954,6 +984,19 @@ body {
 .lib-empty {
   text-align: center; padding: clamp(30px, 8vh, 60px) 0;
   color: var(--ink-soft); font-weight: 600; font-size: clamp(13px, 2vh, 16px);
+}
+
+/* 字库顶栏：宽屏一行放得下（返回 + 统计 + 4 个 tab + 标记按钮），
+   窄屏放不下就把 tab 挤成竖排文字，所以窄屏让 tab 单独占一行。 */
+@media (max-width: 760px) {
+  /* flow-top 原本是固定高度，换行后的 tab 会溢出到 lib-body 上被组标题压住 */
+  #s-lib .flow-top { flex-wrap: wrap; row-gap: 8px; height: auto; padding-bottom: 6px; }
+  #s-lib .lib-head { flex: 1 1 auto; min-width: 0; }
+  #s-lib .lib-head b { font-size: 13px; white-space: nowrap; }
+  #s-lib .lib-head span { display: none; }
+  #s-lib .lib-tabs { order: 3; flex: 0 0 100%; justify-content: center; }
+  #s-lib .lib-tab { padding: 5px 11px; white-space: nowrap; }
+  #s-lib #libMark { font-size: 13px; padding: 9px 12px; white-space: nowrap; }
 }
 
 /* ==========================================================================
@@ -1072,7 +1115,7 @@ body {
 /* 描红方块不能超出可视区：手机上 46vh 比可用宽度还大，右侧会被切掉 */
 /* 用 vw 而不用 100%：.write-col 是 shrink-to-fit 的 flex 项，
    width:100% 会形成循环依赖，方块直接塌成 step-tag 的宽度（实测 119px） */
-.grid-box { width: min(46vh, 88vw, 400px); }
+.grid-box { width: min(62vh, 88vw, 540px); }
 .write-col { max-width: 100%; min-width: 0; align-items: center; }
 
 /* 画布：禁掉长按选中、放大镜、系统手势，否则手指一按就弹菜单 */
@@ -1091,6 +1134,15 @@ body {
   .screen { padding: 14px 14px; }
   .hero { min-height: auto; }
   .hero-act { flex-wrap: wrap; justify-content: center; }
+  /* 写字页底部三个控件在 390 宽会挤到折行，压一档尺寸和间距 */
+  .flow-foot { gap: 9px; height: auto; padding: 10px 0 14px; }
+  .flow-foot .btn-main {
+    font-size: 17px; padding: 12px 20px; gap: 8px;
+    border-radius: 16px; white-space: nowrap;
+  }
+  .flow-foot .btn-ghost { font-size: 14px; padding: 11px 14px; white-space: nowrap; }
+  .flow-foot .speaker { width: 46px; height: 46px; }
+  .step-tag { font-size: 11px; padding: 3px 10px; }
 }
 
 /* 主题面板在横屏手机上会顶出屏幕，让它自己滚 */
@@ -1588,6 +1640,12 @@ body {
 }
 .src-chip.on .src-n { background: rgba(255,255,255,.28); }
 .src-chip.empty { opacity: .5; }
+/* 两个来源按钮并排。窄屏放不下就换行，别撑出屏幕 */
+.src-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: clamp(6px,.9vw,10px); flex-wrap: wrap;
+  max-width: 100%;
+}
 /* 今日无字可学 / 错字本是空的：按钮变灰但不隐藏，位置别跳 */
 .btn-main:disabled {
   opacity: .45; box-shadow: none; transform: translateY(4px); cursor: default;
